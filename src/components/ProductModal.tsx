@@ -19,6 +19,9 @@ interface ProductModalProps {
 
 const STANDARD_UNITS = ['pcs', 'packets', 'boxes', 'kg', 'g'];
 
+const inputCls =
+  'w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-[#F5F7FA] text-[#0B1220] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all';
+
 function resizeImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -133,7 +136,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           return;
         }
       }
-      // Offline fallback: persist compact compressed WebP DataURL in IndexedDB
       setImageUrl(dataUrl);
       setDisplayMode('image');
     } catch (err) {
@@ -230,14 +232,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
-      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3 sm:p-4">
+      <div className="w-full max-w-2xl bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[92vh]">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="font-display text-base font-bold text-[#0B1220]">
               {isEditing ? `Edit Product — ${product?.name}` : 'Add New Product'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#526075] mt-0.5">
               {isEditing
                 ? 'Price updates affect future sales only; historical receipts remain unchanged.'
                 : 'Enter product identity, unit, pricing, and opening inventory.'}
@@ -247,7 +249,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -256,12 +258,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-6">
           {/* Section 1: Basic Information */}
           <section className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <h3 className="text-[11px] font-semibold text-[#526075] uppercase tracking-wider">
               Basic Information
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Product Name *
                 </label>
                 <input
@@ -269,26 +271,26 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Chicken Paratha Pack (5 pcs)"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={inputCls}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   SKU / Identifier *
                 </label>
                 <input
                   type="text"
                   value={sku}
                   onChange={(e) => setSku(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={`${inputCls} font-mono`}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Barcode (Optional)
                 </label>
                 <input
@@ -296,17 +298,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
                   placeholder="Scan or enter barcode"
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={`${inputCls} font-mono`}
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-sm font-medium text-slate-700">Category</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[13px] font-medium text-[#334155]">Category</label>
                   <button
                     type="button"
                     onClick={() => setShowInlineCategory((v) => !v)}
-                    className="text-xs font-medium text-teal-700 hover:text-teal-800 flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-[#0D6E6E] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>New Category</span>
@@ -320,19 +322,19 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       value={inlineCategoryName}
                       onChange={(e) => setInlineCategoryName(e.target.value)}
                       placeholder="Category name"
-                      className="flex-1 px-3 py-2 text-sm border border-teal-500 rounded-lg focus:outline-none"
+                      className={inputCls}
                     />
                     <button
                       type="button"
                       onClick={handleInlineCategoryCreate}
-                      className="px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-[#0D6E6E] text-white text-xs font-semibold hover:bg-[#0A5A5A] cursor-pointer shrink-0"
                     >
                       Create
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowInlineCategory(false)}
-                      className="px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-600 cursor-pointer"
+                      className="px-3 py-2 rounded-xl border border-slate-200 text-xs text-[#526075] cursor-pointer shrink-0"
                     >
                       Cancel
                     </button>
@@ -341,7 +343,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <select
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    className={inputCls}
                   >
                     <option value="">Uncategorized</option>
                     {activeCategories.map((c) => (
@@ -354,7 +356,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Description (Optional)
                 </label>
                 <input
@@ -362,15 +364,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Pack weight, brand, or freezer aisle note"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={inputCls}
                 />
               </div>
 
               {/* Display Mode */}
-              <div className="sm:col-span-2 border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2.5">
+              <div className="sm:col-span-2 border border-slate-900/[0.06] rounded-2xl p-3.5 bg-[#F5F7FA] space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-700">Tile Display Mode</span>
-                  <div className="flex items-center gap-1 p-0.5 bg-slate-200/70 rounded-lg">
+                  <span className="text-xs font-semibold text-[#334155]">Tile Display Mode</span>
+                  <div className="flex items-center gap-0.5 p-0.5 bg-[#EDF1F6] rounded-lg">
                     {(
                       [
                         { id: 'initials', label: 'Initials' },
@@ -382,8 +384,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         key={m.id}
                         type="button"
                         onClick={() => setDisplayMode(m.id)}
-                        className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
-                          displayMode === m.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                        className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                          displayMode === m.id
+                            ? 'bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.06)]'
+                            : 'text-[#526075]'
                         }`}
                       >
                         {m.label}
@@ -394,7 +398,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                 {displayMode === 'initials' && (
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-teal-700 text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/70 text-[#0D6E6E] font-display font-bold text-sm flex items-center justify-center shrink-0">
                       {iconOrInitials ||
                         name
                           .split(/\s+/)
@@ -409,14 +413,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       value={iconOrInitials}
                       onChange={(e) => setIconOrInitials(e.target.value.toUpperCase())}
                       placeholder="Custom initials (e.g. CP)"
-                      className="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
+                      className="flex-1 min-h-[38px] px-3 py-1.5 text-sm border border-slate-300/80 rounded-xl bg-white"
                     />
                   </div>
                 )}
 
                 {displayMode === 'icon' && (
-                  <div className="flex items-center gap-2 text-xs text-slate-600">
-                    <div className="w-10 h-10 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center">
+                  <div className="flex items-center gap-2.5 text-xs text-[#526075]">
+                    <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200/70 text-sky-800 flex items-center justify-center shrink-0">
                       <Snowflake className="w-5 h-5" />
                     </div>
                     <span>Displays a clean cold-chain product emblem on the POS grid.</span>
@@ -429,14 +433,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       <img
                         src={imageUrl}
                         alt={name || 'Product'}
-                        className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                        className="w-12 h-12 rounded-xl object-cover border border-slate-900/[0.08] shrink-0"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
+                      <div className="w-12 h-12 rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-400 shrink-0">
                         <ImageIcon className="w-5 h-5" />
                       </div>
                     )}
-                    <label className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    <label className="px-3.5 py-2 rounded-xl border border-slate-900/[0.1] bg-white text-xs font-medium text-[#334155] hover:bg-slate-50 cursor-pointer">
                       {uploadingImg ? 'Processing...' : imageUrl ? 'Replace Image' : 'Upload Product Photo'}
                       <input
                         type="file"
@@ -452,17 +456,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           </section>
 
           {/* Section 2: Unit & Pricing */}
-          <section className="space-y-3 pt-2 border-t border-slate-200">
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Unit & Pricing (PKR)
+          <section className="space-y-3 pt-4 border-t border-slate-100">
+            <h3 className="text-[11px] font-semibold text-[#526075] uppercase tracking-wider">
+              Unit &amp; Pricing (PKR)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Unit *</label>
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">Unit *</label>
                 <select
                   value={unitSelect}
                   onChange={(e) => setUnitSelect(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={inputCls}
                 >
                   <option value="pcs">Pieces (pcs)</option>
                   <option value="packets">Packets</option>
@@ -477,14 +481,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     value={customUnit}
                     onChange={(e) => setCustomUnit(e.target.value)}
                     placeholder="e.g. trays, cartons"
-                    className="mt-2 w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg"
+                    className={`mt-2 ${inputCls}`}
                     required
                   />
                 )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Purchase Cost (Private)
                 </label>
                 <input
@@ -494,13 +498,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   value={purchaseCostPkr}
                   onChange={(e) => setPurchaseCostPkr(e.target.value)}
                   placeholder="0.00"
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={`${inputCls} font-mono`}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Selling Price *
                 </label>
                 <input
@@ -510,7 +514,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   value={sellingPricePkr}
                   onChange={(e) => setSellingPricePkr(e.target.value)}
                   placeholder="0.00"
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={`${inputCls} font-mono`}
                   required
                 />
               </div>
@@ -518,13 +522,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           </section>
 
           {/* Section 3: Inventory */}
-          <section className="space-y-3 pt-2 border-t border-slate-200">
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <section className="space-y-3 pt-4 border-t border-slate-100">
+            <h3 className="text-[11px] font-semibold text-[#526075] uppercase tracking-wider">
               Inventory Control
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   {isEditing ? 'Current Stock (Adjust via Stock Management)' : 'Opening Stock Quantity'}
                 </label>
                 <input
@@ -533,12 +537,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   value={openingQty}
                   disabled={isEditing}
                   onChange={(e) => setOpeningQty(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-600"
+                  className="w-full min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl disabled:bg-slate-100 disabled:text-[#526075]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Low-Stock Warning Threshold
                 </label>
                 <input
@@ -547,7 +551,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   min="0"
                   value={lowStockThreshold}
                   onChange={(e) => setLowStockThreshold(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className={`${inputCls} font-mono`}
                 />
               </div>
             </div>
@@ -557,10 +561,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsActive((v) => !v)}
-                  className={`min-h-[38px] px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[38px] px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
                     isActive
                       ? 'border-red-200 text-red-700 hover:bg-red-50'
-                      : 'border-teal-200 text-teal-700 hover:bg-teal-50'
+                      : 'border-teal-200 text-[#0D6E6E] hover:bg-teal-50'
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
@@ -571,7 +575,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onViewStockHistory(product.id)}
-                    className="min-h-[38px] px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-xl border border-slate-900/[0.1] text-xs font-medium text-[#334155] hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>View Stock History</span>
@@ -582,23 +586,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           </section>
 
           {error && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
               {error}
             </div>
           )}
 
-          <div className="pt-2 border-t border-slate-200 flex items-center justify-end gap-2.5">
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] px-4 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="min-h-[42px] px-4 rounded-xl border border-slate-900/[0.1] bg-white text-sm font-medium text-[#334155] hover:bg-slate-50 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="min-h-[42px] px-5 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 disabled:opacity-60 cursor-pointer"
+              className="min-h-[42px] px-5 rounded-xl bg-[#0D6E6E] text-white text-sm font-semibold hover:bg-[#0A5A5A] disabled:opacity-60 active:scale-[0.985] transition-all shadow-[0_1px_4px_rgba(13,110,110,0.28)] cursor-pointer"
             >
               {busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Product'}
             </button>

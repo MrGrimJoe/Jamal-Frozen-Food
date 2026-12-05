@@ -400,7 +400,7 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-600">
+      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center text-sm text-[#526075]">
         Loading Jamal Frozen Food...
       </div>
     );
@@ -427,7 +427,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#F5F7FA] flex flex-col md:flex-row">
       <AppNavigation
         activeSection={section}
         onNavigate={setSection}
@@ -451,6 +451,9 @@ export default function App() {
             settings={settings}
             cartItems={cartItems}
             onAddToCart={handleAddToCart}
+            onUpdateCartQty={handleUpdateCartQty}
+            onRemoveFromCart={handleRemoveFromCart}
+            onClearCart={handleClearCart}
             onOpenAddProduct={() => setProductModal({ open: true, product: null })}
             onOpenEditProduct={(p) => setProductModal({ open: true, product: p })}
             onOpenCategories={() => setCategoryModalOpen(true)}

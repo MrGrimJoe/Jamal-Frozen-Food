@@ -21,6 +21,7 @@ import {
 } from '../src/server/services/backupService.ts';
 import { generateFullHistoryWorkbook } from '../src/lib/excelExport.ts';
 import { formatPkr, paisaToPkr, pkrToPaisa } from '../src/lib/currency.ts';
+import { matchesTextQuery, searchProducts } from '../src/lib/searchMatch.ts';
 
 describe('Jamal Frozen Food POS — Comprehensive System Tests', () => {
   let conn: DbConnection;
@@ -318,5 +319,37 @@ describe('Jamal Frozen Food POS — Comprehensive System Tests', () => {
     } finally {
       server.close();
     }
+  });
+
+  it('matches partial, out-of-order, and minor-typo search queries across all items', () => {
+    const cat = upsertCategory(conn.db, { name: 'Parathas & Bread' });
+    const paratha = upsertProduct(conn.db, {
+      name: 'Chicken Paratha Pack (5 pcs)',
+      sku: 'JFF-CP-01',
+      category_id: cat.id,
+      unit: 'packets',
+      purchase_cost_paisa: 25000,
+      selling_price_paisa: 35000,
+      current_qty: 20,
+      low_stock_threshold: 5,
+    });
+    const nuggets = upsertProduct(conn.db, {
+      name: 'Crispy Chicken Nuggets',
+      sku: 'JFF-CN-02',
+      unit: 'packets',
+      purchase_cost_paisa: 40000,
+      selling_price_paisa: 55000,
+      current_qty: 12,
+      low_stock_threshold: 5,
+    });
+
+    const list = [paratha, nuggets];
+    expect(searchProducts(list, 'paratha', [cat]).map((m) => m.product.id)).toEqual([paratha.id]);
+    expect(searchProducts(list, 'paratha chicken', [cat]).map((m) => m.product.id)).toEqual([
+      paratha.id,
+    ]);
+    expect(searchProducts(list, 'partha', [cat]).map((m) => m.product.id)).toEqual([paratha.id]);
+    expect(searchProducts(list, 'JFF-CP', [cat]).map((m) => m.product.id)).toEqual([paratha.id]);
+    expect(matchesTextQuery(['JFF-2026-0001', 'Chicken Paratha Pack'], 'paratha')).toBe(true);
   });
 });

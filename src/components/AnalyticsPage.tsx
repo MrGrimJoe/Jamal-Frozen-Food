@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ChevronDown,
   Download,
   FileSpreadsheet,
   Info,
@@ -18,6 +19,8 @@ import type {
 } from '../shared/types.ts';
 import { computeLocalAnalytics } from '../lib/analyticsLocal.ts';
 import { formatPkr, formatQty, getDateRangePreset } from '../lib/currency.ts';
+import { useDwellExpand } from '../hooks/useDwellExpand.ts';
+import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 
 interface AnalyticsPageProps {
   products: Product[];
@@ -33,6 +36,308 @@ interface AnalyticsPageProps {
 
 type DatePreset = 'today' | 'yesterday' | 'last7' | 'last30' | 'thisMonth' | 'custom';
 type AnalyticsTab = 'sales' | 'profit' | 'products' | 'inventory';
+
+interface ChartPoint {
+  date: string;
+  primaryPaisa: number;
+  secondaryLabel: string;
+}
+
+function formatCompactPkr(paisa: number): string {
+  const rs = paisa / 100;
+  if (Math.abs(rs) >= 1_000_000) return `${(rs / 1_000_000).toFixed(1)}M`;
+  if (Math.abs(rs) >= 1_000) return `${(rs / 1_000).toFixed(rs >= 10_000 ? 0 : 1)}k`;
+  return `${Math.round(rs)}`;
+}
+
+const ExpandableStatCard: React.FC<{
+  label: React.ReactNode;
+  value: React.ReactNode;
+  valueClassName?: string;
+  subline?: React.ReactNode;
+  details: React.ReactNode;
+}> = ({ label, value, valueClassName = 'text-[#0B1220]', subline, details }) => {
+  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  return (
+    <div
+      {...bindHover}
+      onClick={togglePin}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          togglePin();
+        }
+      }}
+      className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer select-none ${
+        expanded
+          ? 'border-slate-900/[0.15] shadow-[0_6px_18px_-6px_rgba(11,18,32,0.1)]'
+          : 'border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] hover:border-slate-900/[0.14]'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs font-medium text-[#526075]">{label}</div>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+            expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+          }`}
+        />
+      </div>
+      <div className={`mt-1.5 text-2xl font-bold font-mono ${valueClassName}`}>{value}</div>
+      {subline && <div className="mt-1 text-xs text-[#526075]">{subline}</div>}
+      <ExpandableDrawer expanded={expanded}>
+        <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-[#526075] space-y-1">
+          {details}
+        </div>
+      </ExpandableDrawer>
+    </div>
+  );
+};
+
+const ExpandableProductPerfRow: React.FC<{
+  item: AnalyticsData['productPerformance']['bestSelling'][number];
+  totalSalesPaisa: number;
+}> = ({ item: p, totalSalesPaisa }) => {
+  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const avgUnitPrice = p.qtySold > 0 ? Math.round(p.revenuePaisa / p.qtySold) : 0;
+  const marginPct =
+    p.revenuePaisa > 0 ? Math.round((p.grossProfitPaisa / p.revenuePaisa) * 100) : 0;
+  const sharePct =
+    totalSalesPaisa > 0 ? Math.round((p.revenuePaisa / totalSalesPaisa) * 1000) / 10 : 0;
+
+  return (
+    <div {...bindHover} className="hover:bg-slate-50/70 transition-colors">
+      <button
+        type="button"
+        onClick={togglePin}
+        className="w-full py-2.5 px-4 grid grid-cols-12 items-center gap-2 text-left text-xs cursor-pointer"
+      >
+        <div className="col-span-5 font-medium text-[#0B1220] flex items-center gap-1.5 min-w-0">
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+              expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+            }`}
+          />
+          <span className="truncate">{p.productName}</span>
+        </div>
+        <div className="col-span-2 text-right font-mono text-[#334155]">
+          {formatQty(p.qtySold)} {p.unit}
+        </div>
+        <div className="col-span-3 text-right font-mono font-semibold text-[#0B1220]">
+          {formatPkr(p.revenuePaisa)}
+        </div>
+        <div className="col-span-2 text-right font-mono text-emerald-700 font-semibold">
+          {formatPkr(p.grossProfitPaisa)}
+        </div>
+      </button>
+      <ExpandableDrawer expanded={expanded}>
+        <div className="px-4 pb-3">
+          <div className="rounded-xl bg-[#F5F7FA] border border-slate-900/[0.05] px-3 py-2 grid grid-cols-3 gap-2 text-[11px]">
+            <div>
+              <span className="text-[#526075] block">Avg Selling Price</span>
+              <span className="font-mono font-semibold text-[#0B1220]">
+                {formatPkr(avgUnitPrice)} / {p.unit}
+              </span>
+            </div>
+            <div>
+              <span className="text-[#526075] block">Gross Margin</span>
+              <span className="font-mono font-semibold text-emerald-700">{marginPct}%</span>
+            </div>
+            <div>
+              <span className="text-[#526075] block">Share of Sales</span>
+              <span className="font-mono font-semibold text-[#0B1220]">{sharePct}%</span>
+            </div>
+          </div>
+        </div>
+      </ExpandableDrawer>
+    </div>
+  );
+};
+
+const ExpandableCategoryRow: React.FC<{
+  category: AnalyticsData['productPerformance']['topCategories'][number];
+  totalSalesPaisa: number;
+}> = ({ category: c, totalSalesPaisa }) => {
+  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const sharePct =
+    totalSalesPaisa > 0 ? Math.round((c.revenuePaisa / totalSalesPaisa) * 1000) / 10 : 0;
+
+  return (
+    <div {...bindHover} className="hover:bg-slate-50/70 transition-colors">
+      <button
+        type="button"
+        onClick={togglePin}
+        className="w-full py-2.5 px-4 grid grid-cols-12 items-center gap-2 text-left text-xs cursor-pointer"
+      >
+        <div className="col-span-6 font-medium text-[#0B1220] flex items-center gap-1.5 min-w-0">
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+              expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+            }`}
+          />
+          <span className="truncate">{c.categoryName}</span>
+        </div>
+        <div className="col-span-3 text-right font-mono text-[#334155]">
+          {formatQty(c.qtySold)}
+        </div>
+        <div className="col-span-3 text-right font-mono font-semibold text-[#0B1220]">
+          {formatPkr(c.revenuePaisa)}
+        </div>
+      </button>
+      <ExpandableDrawer expanded={expanded}>
+        <div className="px-4 pb-3">
+          <div className="rounded-xl bg-[#F5F7FA] border border-slate-900/[0.05] px-3 py-2 flex items-center justify-between text-[11px]">
+            <span className="text-[#526075]">Revenue Contribution</span>
+            <span className="font-mono font-semibold text-[#0B1220]">{sharePct}% of period sales</span>
+          </div>
+        </div>
+      </ExpandableDrawer>
+    </div>
+  );
+};
+
+const MetricBarChart: React.FC<{
+  points: ChartPoint[];
+  accentHex: string;
+  hoverHex: string;
+  emptyText: string;
+  metricLabel: string;
+}> = ({ points, accentHex, hoverHex, emptyText, metricLabel }) => {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  if (points.length === 0) {
+    return <p className="text-sm text-[#526075] py-10 text-center">{emptyText}</p>;
+  }
+
+  const maxVal = Math.max(100, ...points.map((p) => Math.max(0, p.primaryPaisa)));
+  const activePoint =
+    activeIndex !== null && points[activeIndex]
+      ? points[activeIndex]
+      : points[points.length - 1];
+
+  const width = 680;
+  const height = 220;
+  const padLeft = 46;
+  const padRight = 14;
+  const padTop = 16;
+  const padBottom = 30;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+
+  const slotW = plotW / points.length;
+  const barW = Math.min(34, Math.max(8, slotW * 0.58));
+  const labelStride = Math.max(1, Math.ceil(points.length / 7));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#F5F7FA] border border-slate-900/[0.05] text-xs">
+        <div className="flex items-center gap-2 text-[#526075]">
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: accentHex }}
+          />
+          <span className="font-mono font-medium text-[#0B1220]">{activePoint.date}</span>
+          <span>·</span>
+          <span>{activePoint.secondaryLabel}</span>
+        </div>
+        <div className="font-mono font-bold text-[#0B1220]">
+          {metricLabel}: {formatPkr(activePoint.primaryPaisa)}
+        </div>
+      </div>
+
+      <div className="w-full overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full min-w-[440px] h-[220px] select-none"
+          role="img"
+          aria-label={`${metricLabel} bar chart`}
+          onMouseLeave={() => setActiveIndex(null)}
+        >
+          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+            const y = padTop + plotH * (1 - ratio);
+            const val = Math.round(maxVal * ratio);
+            return (
+              <g key={ratio}>
+                <line
+                  x1={padLeft}
+                  y1={y}
+                  x2={width - padRight}
+                  y2={y}
+                  stroke={ratio === 0 ? '#CBD5E1' : '#E2E8F0'}
+                  strokeDasharray={ratio === 0 ? undefined : '3 3'}
+                  strokeWidth="1"
+                />
+                <text
+                  x={padLeft - 8}
+                  y={y + 3.5}
+                  textAnchor="end"
+                  fill="#64748B"
+                  fontSize="10"
+                  fontFamily="var(--font-mono)"
+                >
+                  {formatCompactPkr(val)}
+                </text>
+              </g>
+            );
+          })}
+
+          {points.map((pt, idx) => {
+            const val = Math.max(0, pt.primaryPaisa);
+            const barH = val > 0 ? Math.max(4, (val / maxVal) * plotH) : 2;
+            const xCenter = padLeft + slotW * idx + slotW / 2;
+            const x = xCenter - barW / 2;
+            const y = padTop + plotH - barH;
+            const isActive = activeIndex === idx;
+            const showXLabel =
+              idx === 0 || idx === points.length - 1 || idx % labelStride === 0;
+
+            return (
+              <g
+                key={pt.date}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => setActiveIndex(idx)}
+                onFocus={() => setActiveIndex(idx)}
+                tabIndex={0}
+                className="outline-none cursor-pointer"
+              >
+                <rect
+                  x={padLeft + slotW * idx}
+                  y={padTop}
+                  width={slotW}
+                  height={plotH}
+                  fill="transparent"
+                />
+                <rect
+                  x={x}
+                  y={y}
+                  width={barW}
+                  height={barH}
+                  rx={4}
+                  fill={isActive ? hoverHex : accentHex}
+                  opacity={activeIndex !== null && !isActive ? 0.55 : 1}
+                />
+                {showXLabel && (
+                  <text
+                    x={xCenter}
+                    y={height - 8}
+                    textAnchor="middle"
+                    fill={isActive ? '#0B1220' : '#64748B'}
+                    fontWeight={isActive ? '600' : '400'}
+                    fontSize="10"
+                    fontFamily="var(--font-mono)"
+                  >
+                    {pt.date.slice(5)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+};
 
 export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   products,
@@ -57,8 +362,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
   const range = useMemo(() => {
     if (preset === 'custom') {
-      const s = customStart ? new Date(`${customStart}T00:00:00`).toISOString() : new Date(0).toISOString();
-      const e = customEnd ? new Date(`${customEnd}T23:59:59.999`).toISOString() : new Date().toISOString();
+      const s = customStart
+        ? new Date(`${customStart}T00:00:00`).toISOString()
+        : new Date(0).toISOString();
+      const e = customEnd
+        ? new Date(`${customEnd}T23:59:59.999`).toISOString()
+        : new Date().toISOString();
       return { start: s, end: e };
     }
     return getDateRangePreset(preset);
@@ -147,23 +456,39 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     }
   };
 
-  const maxSalesPoint = Math.max(
-    1,
-    ...data.salesOverview.salesOverTime.map((d) => d.salesPaisa)
+  const salesChartPoints: ChartPoint[] = useMemo(
+    () =>
+      data.salesOverview.salesOverTime.map((pt) => ({
+        date: pt.date,
+        primaryPaisa: pt.salesPaisa,
+        secondaryLabel: `${pt.bills} bill${pt.bills === 1 ? '' : 's'}`,
+      })),
+    [data.salesOverview.salesOverTime]
   );
-  const maxProfitPoint = Math.max(
-    1,
-    ...data.profitOverview.profitOverTime.map((d) => Math.max(d.revenuePaisa, Math.abs(d.grossProfitPaisa)))
+
+  const profitChartPoints: ChartPoint[] = useMemo(
+    () =>
+      data.profitOverview.profitOverTime.map((pt) => ({
+        date: pt.date,
+        primaryPaisa: pt.grossProfitPaisa,
+        secondaryLabel: `COGS ${formatPkr(pt.cogsPaisa)}`,
+      })),
+    [data.profitOverview.profitOverTime]
   );
+
+  const avgBillPaisa =
+    data.salesOverview.billCount > 0
+      ? Math.round(data.salesOverview.totalSalesPaisa / data.salesOverview.billCount)
+      : 0;
 
   return (
     <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
-      {/* Header & Date Filter Bar */}
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 space-y-3">
+      {/* Frosted Header & Date Filter Bar */}
+      <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-slate-900">Analytics</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="font-display text-lg font-bold text-[#0B1220]">Analytics</h1>
+            <p className="text-xs text-[#526075]">
               {serverAnalytics
                 ? 'Calculated from synchronized server transactions'
                 : pendingSyncCount > 0
@@ -176,22 +501,22 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             type="button"
             onClick={handleExportAllHistory}
             disabled={exporting}
-            className="min-h-[40px] px-4 rounded-lg bg-teal-700 text-white text-xs sm:text-sm font-semibold hover:bg-teal-800 disabled:opacity-50 flex items-center gap-2 whitespace-nowrap cursor-pointer"
+            className="min-h-[40px] px-4 rounded-xl bg-[#0D6E6E] text-white text-xs sm:text-[13px] font-semibold hover:bg-[#0A5A5A] disabled:opacity-50 active:scale-[0.985] transition-all flex items-center gap-2 whitespace-nowrap shadow-[0_1px_4px_rgba(13,110,110,0.3)] cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>{exporting ? 'Generating XLSX...' : 'Export All History (.xlsx)'}</span>
+            <span>{exporting ? 'Generating XLSX...' : 'Export History (.xlsx)'}</span>
           </button>
         </div>
 
         {exportNote && (
-          <div className="text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2 flex items-center gap-2">
+          <div className="text-xs text-[#0D6E6E] bg-teal-50 border border-teal-200/80 rounded-xl px-3.5 py-2 flex items-center gap-2">
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>{exportNote}</span>
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="flex flex-wrap items-center gap-0.5 p-0.5 bg-[#EDF1F6] rounded-xl">
             {(
               [
                 { id: 'today', label: 'Today' },
@@ -206,8 +531,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 key={p.id}
                 type="button"
                 onClick={() => setPreset(p.id)}
-                className={`min-h-[32px] px-2.5 rounded-md text-xs font-medium whitespace-nowrap cursor-pointer ${
-                  preset === p.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                className={`min-h-[30px] px-2.5 rounded-[9px] text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
+                  preset === p.id
+                    ? 'bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.06)]'
+                    : 'text-[#526075] hover:text-[#0B1220]'
                 }`}
               >
                 {p.label}
@@ -221,21 +548,20 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="min-h-[34px] px-2.5 border border-slate-300 rounded-lg bg-white"
+                className="min-h-[34px] px-2.5 border border-slate-900/[0.1] rounded-lg bg-white text-[#0B1220]"
               />
-              <span className="text-slate-400">to</span>
+              <span className="text-[#526075]">to</span>
               <input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="min-h-[34px] px-2.5 border border-slate-300 rounded-lg bg-white"
+                className="min-h-[34px] px-2.5 border border-slate-900/[0.1] rounded-lg bg-white text-[#0B1220]"
               />
             </div>
           )}
         </div>
 
-        {/* Analytics Section Tabs */}
-        <div className="flex items-center gap-1 pt-1 border-t border-slate-100 overflow-x-auto">
+        <div className="flex items-center gap-1 pt-2 border-t border-slate-100 overflow-x-auto">
           {(
             [
               { id: 'sales', label: 'Sales Overview' },
@@ -248,10 +574,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`min-h-[36px] px-3.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer ${
+              className={`min-h-[34px] px-3.5 rounded-xl text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer ${
                 tab === t.id
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-[#0B1220] text-white shadow-xs'
+                  : 'text-[#526075] hover:bg-[#EDF1F6] hover:text-[#0B1220]'
               }`}
             >
               {t.label}
@@ -263,223 +589,180 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       <div className="p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
         {tab === 'sales' && (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Total Sales</div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {formatPkr(data.salesOverview.totalSalesPaisa)}
-                </div>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Completed Bills</div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {data.salesOverview.billCount}
-                </div>
-                {data.salesOverview.voidedCount > 0 && (
-                  <div className="mt-1 text-xs text-slate-500">
-                    {data.salesOverview.voidedCount} voided excluded
-                  </div>
-                )}
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Quantity Sold</div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {formatQty(data.salesOverview.itemsSoldQty)}
-                </div>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
+              <ExpandableStatCard
+                label="Total Sales"
+                value={formatPkr(data.salesOverview.totalSalesPaisa)}
+                details={
+                  <>
+                    <div>Average bill: <span className="font-mono font-semibold text-[#0B1220]">{formatPkr(avgBillPaisa)}</span></div>
+                    <div>Discounts applied: <span className="font-mono">{formatPkr(data.profitOverview.discountsPaisa)}</span></div>
+                  </>
+                }
+              />
+              <ExpandableStatCard
+                label="Completed Bills"
+                value={data.salesOverview.billCount}
+                subline={
+                  data.salesOverview.voidedCount > 0
+                    ? `${data.salesOverview.voidedCount} voided excluded`
+                    : undefined
+                }
+                details={
+                  <>
+                    <div>Active days in period: <span className="font-mono font-semibold text-[#0B1220]">{data.salesOverview.salesOverTime.length}</span></div>
+                    <div>Voided bills: <span className="font-mono">{data.salesOverview.voidedCount}</span></div>
+                  </>
+                }
+              />
+              <ExpandableStatCard
+                label="Quantity Sold"
+                value={formatQty(data.salesOverview.itemsSoldQty)}
+                details={
+                  <>
+                    <div>Avg units per bill: <span className="font-mono font-semibold text-[#0B1220]">{data.salesOverview.billCount > 0 ? formatQty(data.salesOverview.itemsSoldQty / data.salesOverview.billCount) : '0'}</span></div>
+                    <div>Distinct products sold: <span className="font-mono">{data.productPerformance.bestSelling.length}</span></div>
+                  </>
+                }
+              />
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-bold text-slate-900">Sales Over Time</h2>
-                <span className="text-xs text-slate-500">Daily net bill totals</span>
-              </div>
-              {data.salesOverview.salesOverTime.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">
-                  No completed sales recorded in this date range.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {data.salesOverview.salesOverTime.map((pt) => {
-                    const widthPct = Math.max(3, Math.round((pt.salesPaisa / maxSalesPoint) * 100));
-                    return (
-                      <div key={pt.date} className="grid grid-cols-12 items-center gap-3 text-xs">
-                        <div className="col-span-3 sm:col-span-2 font-mono text-slate-600">
-                          {pt.date}
-                        </div>
-                        <div className="col-span-5 sm:col-span-7 bg-slate-100 h-6 rounded-md overflow-hidden">
-                          <div
-                            className="bg-teal-700 h-full rounded-md transition-all"
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
-                        <div className="col-span-4 sm:col-span-3 text-right font-mono font-semibold text-slate-900">
-                          {formatPkr(pt.salesPaisa)} · {pt.bills}
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div>
+                  <h2 className="font-display text-sm font-bold text-[#0B1220]">Sales Over Time</h2>
+                  <p className="text-xs text-[#526075] mt-0.5">Daily net bill totals (hover or tap bars to inspect)</p>
                 </div>
-              )}
+              </div>
+              <MetricBarChart
+                points={salesChartPoints}
+                accentHex="#0D6E6E"
+                hoverHex="#0A5A5A"
+                emptyText="No completed sales recorded in this date range."
+                metricLabel="Sales"
+              />
             </div>
           </>
         )}
 
         {tab === 'profit' && (
           <>
-            <div className="rounded-xl border border-slate-200 bg-slate-100/80 px-4 py-3 flex items-start gap-2.5 text-xs text-slate-700">
-              <Info className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
-              <span>
+            <div className="rounded-2xl border border-slate-900/[0.07] bg-white px-4 py-3 flex items-start gap-2.5 text-xs text-[#334155]">
+              <Info className="w-4 h-4 text-[#0D6E6E] shrink-0 mt-0.5" />
+              <span className="leading-relaxed">
                 <strong>Gross Profit Notice:</strong> Calculated strictly from each bill item&apos;s
                 recorded purchase cost at the time of sale. Gross profit is not net profit—operating
-                expenses such as rent, electricity, freezer power, and salaries are not included.
+                expenses such as rent, freezer power, and salaries are not included.
               </span>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Gross Profit</div>
-                <div
-                  className={`mt-1.5 text-2xl font-bold font-mono ${
-                    data.profitOverview.grossProfitPaisa >= 0 ? 'text-emerald-700' : 'text-red-700'
-                  }`}
-                >
-                  {formatPkr(data.profitOverview.grossProfitPaisa)}
-                </div>
-                <div className="mt-1 text-xs font-mono text-slate-500">
-                  Margin: {data.profitOverview.grossMarginPercent}%
-                </div>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Cost of Goods Sold</div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {formatPkr(data.profitOverview.cogsPaisa)}
-                </div>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Discounts Given</div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {formatPkr(data.profitOverview.discountsPaisa)}
-                </div>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Collected Sales</div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {formatPkr(data.profitOverview.grossRevenuePaisa)}
-                </div>
-              </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
+              <ExpandableStatCard
+                label="Gross Profit"
+                value={formatPkr(data.profitOverview.grossProfitPaisa)}
+                valueClassName={data.profitOverview.grossProfitPaisa >= 0 ? 'text-emerald-700' : 'text-red-700'}
+                subline={<span className="font-mono">Margin: {data.profitOverview.grossMarginPercent}%</span>}
+                details={
+                  <div>Revenue minus COGS across {data.salesOverview.billCount} completed bill(s).</div>
+                }
+              />
+              <ExpandableStatCard
+                label="Cost of Goods Sold"
+                value={formatPkr(data.profitOverview.cogsPaisa)}
+                details={
+                  <div>Historical purchase cost snapshot summed across all sold bill lines.</div>
+                }
+              />
+              <ExpandableStatCard
+                label="Discounts Given"
+                value={formatPkr(data.profitOverview.discountsPaisa)}
+                details={
+                  <div>Total fixed &amp; percentage bill discounts deducted from gross subtotal.</div>
+                }
+              />
+              <ExpandableStatCard
+                label="Collected Sales"
+                value={formatPkr(data.profitOverview.grossRevenuePaisa)}
+                details={
+                  <div>Net collectible revenue after discounts across completed bills.</div>
+                }
+              />
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
-                <TrendingUp className="w-4 h-4 text-teal-700" />
-                <h2 className="text-sm font-bold text-slate-900">Gross Profit Over Time</h2>
+                <TrendingUp className="w-4 h-4 text-[#0D6E6E]" />
+                <h2 className="font-display text-sm font-bold text-[#0B1220]">
+                  Gross Profit Over Time
+                </h2>
               </div>
-              {data.profitOverview.profitOverTime.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">
-                  No completed sales in this date range to calculate gross profit.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {data.profitOverview.profitOverTime.map((pt) => {
-                    const widthPct = Math.max(
-                      3,
-                      Math.round((Math.max(0, pt.grossProfitPaisa) / maxProfitPoint) * 100)
-                    );
-                    return (
-                      <div key={pt.date} className="grid grid-cols-12 items-center gap-3 text-xs">
-                        <div className="col-span-3 sm:col-span-2 font-mono text-slate-600">
-                          {pt.date}
-                        </div>
-                        <div className="col-span-5 sm:col-span-6 bg-slate-100 h-6 rounded-md overflow-hidden">
-                          <div
-                            className="bg-emerald-600 h-full rounded-md"
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
-                        <div className="col-span-4 font-mono text-right text-slate-900">
-                          <span className="font-semibold">{formatPkr(pt.grossProfitPaisa)}</span>
-                          <span className="text-slate-500 hidden sm:inline">
-                            {' '}
-                            (COGS {formatPkr(pt.cogsPaisa)})
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <MetricBarChart
+                points={profitChartPoints}
+                accentHex="#059669"
+                hoverHex="#047857"
+                emptyText="No completed sales in this date range to calculate gross profit."
+                metricLabel="Gross Profit"
+              />
             </div>
           </>
         )}
 
         {tab === 'products' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-4 py-3.5 border-b border-slate-200">
-                <h2 className="text-sm font-bold text-slate-900">Best-Selling Products</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
+              <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <h2 className="font-display text-sm font-bold text-[#0B1220]">
+                  Best-Selling Products
+                </h2>
+                <span className="text-[11px] text-[#526075]">Hover or click row</span>
               </div>
               {data.productPerformance.bestSelling.length === 0 ? (
-                <p className="text-sm text-slate-500 p-6 text-center">No sales recorded in range.</p>
+                <p className="text-sm text-[#526075] p-6 text-center">No sales recorded in range.</p>
               ) : (
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <tr>
-                      <th className="py-2.5 px-4 font-semibold">Product</th>
-                      <th className="py-2.5 px-4 font-semibold text-right">Qty Sold</th>
-                      <th className="py-2.5 px-4 font-semibold text-right">Revenue</th>
-                      <th className="py-2.5 px-4 font-semibold text-right">Gross Profit</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                <div>
+                  <div className="bg-[#F8FAFC] border-b border-slate-100 px-4 py-2 grid grid-cols-12 gap-2 text-[11px] uppercase tracking-wider font-semibold text-[#526075]">
+                    <div className="col-span-5">Product</div>
+                    <div className="col-span-2 text-right">Qty</div>
+                    <div className="col-span-3 text-right">Revenue</div>
+                    <div className="col-span-2 text-right">Profit</div>
+                  </div>
+                  <div className="divide-y divide-slate-100">
                     {data.productPerformance.bestSelling.map((p) => (
-                      <tr key={p.productId}>
-                        <td className="py-2.5 px-4 font-medium text-slate-900">{p.productName}</td>
-                        <td className="py-2.5 px-4 text-right font-mono text-slate-700">
-                          {formatQty(p.qtySold)} {p.unit}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-mono font-semibold text-slate-900">
-                          {formatPkr(p.revenuePaisa)}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-mono text-emerald-700">
-                          {formatPkr(p.grossProfitPaisa)}
-                        </td>
-                      </tr>
+                      <ExpandableProductPerfRow
+                        key={p.productId}
+                        item={p}
+                        totalSalesPaisa={data.salesOverview.totalSalesPaisa}
+                      />
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
               )}
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-4 py-3.5 border-b border-slate-200">
-                <h2 className="text-sm font-bold text-slate-900">Top Categories</h2>
+            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
+              <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <h2 className="font-display text-sm font-bold text-[#0B1220]">Top Categories</h2>
+                <span className="text-[11px] text-[#526075]">Hover or click row</span>
               </div>
               {data.productPerformance.topCategories.length === 0 ? (
-                <p className="text-sm text-slate-500 p-6 text-center">No category sales in range.</p>
+                <p className="text-sm text-[#526075] p-6 text-center">No category sales in range.</p>
               ) : (
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <tr>
-                      <th className="py-2.5 px-4 font-semibold">Category</th>
-                      <th className="py-2.5 px-4 font-semibold text-right">Qty Sold</th>
-                      <th className="py-2.5 px-4 font-semibold text-right">Revenue</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                <div>
+                  <div className="bg-[#F8FAFC] border-b border-slate-100 px-4 py-2 grid grid-cols-12 gap-2 text-[11px] uppercase tracking-wider font-semibold text-[#526075]">
+                    <div className="col-span-6">Category</div>
+                    <div className="col-span-3 text-right">Qty Sold</div>
+                    <div className="col-span-3 text-right">Revenue</div>
+                  </div>
+                  <div className="divide-y divide-slate-100">
                     {data.productPerformance.topCategories.map((c) => (
-                      <tr key={c.categoryId}>
-                        <td className="py-2.5 px-4 font-medium text-slate-900">{c.categoryName}</td>
-                        <td className="py-2.5 px-4 text-right font-mono text-slate-700">
-                          {formatQty(c.qtySold)}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-mono font-semibold text-slate-900">
-                          {formatPkr(c.revenuePaisa)}
-                        </td>
-                      </tr>
+                      <ExpandableCategoryRow
+                        key={c.categoryId}
+                        category={c}
+                        totalSalesPaisa={data.salesOverview.totalSalesPaisa}
+                      />
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
               )}
             </div>
           </div>
@@ -487,51 +770,72 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
         {tab === 'inventory' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                  <Package className="w-3.5 h-3.5" />
-                  <span>Active Products</span>
-                </div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {data.inventoryOverview.activeProducts}
-                </div>
-                {data.inventoryOverview.inactiveProducts > 0 && (
-                  <div className="mt-1 text-xs text-slate-500">
-                    {data.inventoryOverview.inactiveProducts} deactivated
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
+              <ExpandableStatCard
+                label={
+                  <span className="flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5" />
+                    <span>Active Products</span>
+                  </span>
+                }
+                value={data.inventoryOverview.activeProducts}
+                subline={
+                  data.inventoryOverview.inactiveProducts > 0
+                    ? `${data.inventoryOverview.inactiveProducts} deactivated`
+                    : undefined
+                }
+                details={
+                  <div>Total catalog items: <span className="font-mono font-semibold text-[#0B1220]">{data.inventoryOverview.activeProducts + data.inventoryOverview.inactiveProducts}</span></div>
+                }
+              />
+
+              <ExpandableStatCard
+                label={
+                  <span className="flex items-center gap-1.5 text-amber-700">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>Low-Stock Products</span>
+                  </span>
+                }
+                value={data.inventoryOverview.lowStockCount}
+                valueClassName="text-amber-700"
+                details={
+                  <div>Active products at or below their configured reorder threshold (excluding zero-stock items).</div>
+                }
+              />
+
+              <ExpandableStatCard
+                label={
+                  <span className="flex items-center gap-1.5 text-red-700">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>Out-of-Stock Products</span>
+                  </span>
+                }
+                value={data.inventoryOverview.outOfStockCount}
+                valueClassName="text-red-700"
+                details={
+                  <div>Active products with zero remaining stock; billing is blocked unless oversell override is enabled.</div>
+                }
+              />
+
+              <ExpandableStatCard
+                label="Inventory Cost Value"
+                value={formatPkr(data.inventoryOverview.inventoryCostValuePaisa)}
+                subline={<span className="font-mono">Retail: {formatPkr(data.inventoryOverview.inventoryRetailValuePaisa)}</span>}
+                details={
+                  <div>
+                    Potential gross margin on hand:{' '}
+                    <span className="font-mono font-semibold text-emerald-700">
+                      {formatPkr(
+                        Math.max(
+                          0,
+                          data.inventoryOverview.inventoryRetailValuePaisa -
+                            data.inventoryOverview.inventoryCostValuePaisa
+                        )
+                      )}
+                    </span>
                   </div>
-                )}
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-amber-700 flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Low-Stock Products</span>
-                </div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-amber-700">
-                  {data.inventoryOverview.lowStockCount}
-                </div>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-red-700 flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Out-of-Stock Products</span>
-                </div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-red-700">
-                  {data.inventoryOverview.outOfStockCount}
-                </div>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <div className="text-xs font-medium text-slate-500">Inventory Cost Value</div>
-                <div className="mt-1.5 text-2xl font-bold font-mono text-slate-900">
-                  {formatPkr(data.inventoryOverview.inventoryCostValuePaisa)}
-                </div>
-                <div className="mt-1 text-xs font-mono text-slate-500">
-                  Retail: {formatPkr(data.inventoryOverview.inventoryRetailValuePaisa)}
-                </div>
-              </div>
+                }
+              />
             </div>
           </div>
         )}
