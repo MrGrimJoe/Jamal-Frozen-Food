@@ -1,0 +1,8 @@
+{
+  "name": "Jamal Frozen Food",
+  "description": "Offline-first POS, inventory management, billing, and analytics application for Jamal Frozen Food.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

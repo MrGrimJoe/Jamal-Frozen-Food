@@ -1,0 +1,578 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AuthScreen } from './components/AuthScreen.tsx';
+import { AnalyticsPage } from './components/AnalyticsPage.tsx';
+import { BillingPage } from './components/BillingPage.tsx';
+import { CategoryModal } from './components/CategoryModal.tsx';
+import { ConflictsModal } from './components/ConflictsModal.tsx';
+import { ItemsPage } from './components/ItemsPage.tsx';
+import { ProductModal } from './components/ProductModal.tsx';
+import { SettingsPage } from './components/SettingsPage.tsx';
+import { AppNavigation, type AppSection } from './components/Sidebar.tsx';
+import { StockManagementModal } from './components/StockManagementModal.tsx';
+import { useOnlineStatus } from './hooks/usePWAInstall.ts';
+import {
+  getAllLocalData,
+  getDraftCart,
+  localAdjustStockAtomic,
+  localCompleteBillAtomic,
+  localReceiveStockAtomic,
+  localUpdateSettings,
+  localUpsertCategory,
+  localUpsertProduct,
+  localVoidBillAtomic,
+  resolveConflictRecord,
+  saveDraftCart,
+} from './lib/indexedDb.ts';
+import { runSyncCycle, type SyncStatus } from './lib/syncEngine.ts';
+import type {
+  BillWithItems,
+  BusinessSettings,
+  CartItem,
+  Category,
+  DiscountType,
+  MovementType,
+  PaymentMethod,
+  Product,
+  StockMovement,
+  StockReceiptWithItems,
+  SyncConflict,
+} from './shared/types.ts';
+
+const INITIAL_SETTINGS: BusinessSettings = {
+  id: 1,
+  business_name: 'Jamal Frozen Food',
+  address: '',
+  phone: '',
+  receipt_footer: 'Thank you for shopping at Jamal Frozen Food.',
+  receipt_paper_size: '80mm',
+  currency: 'PKR',
+  default_display_mode: 'grid',
+  default_low_stock_threshold: 5,
+  allow_oversell: 0,
+  updated_at: new Date().toISOString(),
+};
+
+export default function App() {
+  const isOnline = useOnlineStatus();
+
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authStatus, setAuthStatus] = useState<{ initialized: boolean; envPasswordActive: boolean }>({
+    initialized: true,
+    envPasswordActive: false,
+  });
+  // Token kept strictly in React memory (never localStorage/sessionStorage)
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [unlockedOffline, setUnlockedOffline] = useState(false);
+
+  const [section, setSection] = useState<AppSection>('items');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const [settings, setSettings] = useState<BusinessSettings>(INITIAL_SETTINGS);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [bills, setBills] = useState<BillWithItems[]>([]);
+  const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
+  const [stockReceipts, setStockReceipts] = useState<StockReceiptWithItems[]>([]);
+  const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
+
+  // Active Billing Cart persisted in IndexedDB
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [discountType, setDiscountType] = useState<DiscountType>('none');
+  const [discountValue, setDiscountValue] = useState<number>(0);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+
+  // Synchronization State
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(isOnline ? 'online_synced' : 'offline');
+  const [pendingCount, setPendingCount] = useState(0);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const syncingRef = useRef(false);
+
+  // Modals
+  const [productModal, setProductModal] = useState<{ open: boolean; product: Product | null }>({
+    open: false,
+    product: null,
+  });
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [stockModal, setStockModal] = useState<{
+    open: boolean;
+    tab: 'receive' | 'adjust' | 'history';
+    productId?: string;
+  }>({ open: false, tab: 'receive' });
+  const [conflictsModalOpen, setConflictsModalOpen] = useState(false);
+
+  const isAuthenticated = Boolean(authToken) || unlockedOffline;
+
+  // Check server auth initialization state on startup
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      if (!navigator.onLine) {
+        if (active) setAuthChecking(false);
+        return;
+      }
+      try {
+        const resp = await fetch('/api/auth/status');
+        if (resp.ok) {
+          const data = (await resp.json()) as {
+            initialized: boolean;
+            envPasswordActive: boolean;
+          };
+          if (active) setAuthStatus(data);
+        }
+      } catch {
+        // Offline or server unreachable
+      } finally {
+        if (active) setAuthChecking(false);
+      }
+    };
+    check();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshFromIndexedDb = useCallback(async () => {
+    const [local, draft] = await Promise.all([getAllLocalData(), getDraftCart()]);
+    setSettings(local.settings);
+    setCategories(local.categories);
+    setProducts(local.products);
+    setBills(local.bills);
+    setStockMovements(local.stockMovements);
+    setStockReceipts(local.stockReceipts);
+    setConflicts(local.conflicts);
+    setPendingCount(local.syncQueue.length);
+
+    setCartItems(draft.items);
+    setDiscountType(draft.discountType);
+    setDiscountValue(draft.discountValue);
+    setPaymentMethod(draft.paymentMethod);
+
+    if (!navigator.onLine) {
+      setSyncStatus('offline');
+    } else if (local.syncQueue.length > 0 && !syncingRef.current) {
+      setSyncStatus('pending');
+    }
+  }, []);
+
+  const triggerSync = useCallback(async () => {
+    if (syncingRef.current) return;
+    if (!navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
+    if (!authToken) return;
+
+    syncingRef.current = true;
+    setSyncStatus('syncing');
+    try {
+      const summary = await runSyncCycle(authToken, navigator.onLine);
+      setSyncStatus(summary.status);
+      setPendingCount(summary.pendingCount);
+      if (summary.lastSyncedAt) setLastSyncedAt(summary.lastSyncedAt);
+      await refreshFromIndexedDb();
+      if (summary.newConflicts.length > 0) {
+        setConflictsModalOpen(true);
+      }
+    } finally {
+      syncingRef.current = false;
+    }
+  }, [authToken, refreshFromIndexedDb]);
+
+  // Initial local load & foreground sync once authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    refreshFromIndexedDb().then(() => {
+      if (navigator.onLine && authToken) {
+        triggerSync();
+      }
+    });
+  }, [isAuthenticated, authToken, refreshFromIndexedDb, triggerSync]);
+
+  // Foreground connectivity and visibility sync fallback
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (!isOnline) {
+      setSyncStatus('offline');
+      return;
+    }
+    if (authToken) {
+      triggerSync();
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine && authToken) {
+        triggerSync();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const interval = setInterval(() => {
+      if (navigator.onLine && authToken && pendingCount > 0) {
+        triggerSync();
+      }
+    }, 30000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearInterval(interval);
+    };
+  }, [isAuthenticated, isOnline, authToken, pendingCount, triggerSync]);
+
+  const persistCart = useCallback(
+    (
+      nextItems: CartItem[],
+      nextDiscountType = discountType,
+      nextDiscountValue = discountValue,
+      nextPayment = paymentMethod
+    ) => {
+      setCartItems(nextItems);
+      setDiscountType(nextDiscountType);
+      setDiscountValue(nextDiscountValue);
+      setPaymentMethod(nextPayment);
+      saveDraftCart({
+        items: nextItems,
+        discountType: nextDiscountType,
+        discountValue: nextDiscountValue,
+        paymentMethod: nextPayment,
+      });
+    },
+    [discountType, discountValue, paymentMethod]
+  );
+
+  const handleAddToCart = useCallback(
+    (product: Product): string | null => {
+      const existing = cartItems.find((i) => i.productId === product.id);
+      const nextQty = Math.round(((existing?.qty ?? 0) + 1) * 1000) / 1000;
+      const allowOversell = settings.allow_oversell === 1;
+
+      if (!allowOversell && (product.current_qty <= 0 || nextQty > product.current_qty)) {
+        return `Insufficient stock for ${product.name}: available ${product.current_qty} ${product.unit}.`;
+      }
+
+      if (existing) {
+        const updated = cartItems.map((i) =>
+          i.productId === product.id
+            ? {
+                ...i,
+                qty: nextQty,
+                unitPricePaisa: product.selling_price_paisa,
+                unitCostPaisa: product.purchase_cost_paisa,
+                availableQty: product.current_qty,
+              }
+            : i
+        );
+        persistCart(updated);
+      } else {
+        const added: CartItem = {
+          productId: product.id,
+          name: product.name,
+          sku: product.sku,
+          unit: product.unit,
+          qty: 1,
+          unitPricePaisa: product.selling_price_paisa,
+          unitCostPaisa: product.purchase_cost_paisa,
+          availableQty: product.current_qty,
+        };
+        persistCart([...cartItems, added]);
+      }
+      return null;
+    },
+    [cartItems, settings.allow_oversell, persistCart]
+  );
+
+  const handleUpdateCartQty = useCallback(
+    (productId: string, qty: number): string | null => {
+      const prod = products.find((p) => p.id === productId);
+      const allowOversell = settings.allow_oversell === 1;
+      const cleanQty = Math.round(qty * 1000) / 1000;
+
+      if (prod && !allowOversell && cleanQty > prod.current_qty) {
+        return `Insufficient stock for ${prod.name}: available ${prod.current_qty} ${prod.unit}.`;
+      }
+
+      const updated = cartItems.map((i) =>
+        i.productId === productId ? { ...i, qty: cleanQty } : i
+      );
+      persistCart(updated);
+      return null;
+    },
+    [cartItems, products, settings.allow_oversell, persistCart]
+  );
+
+  const handleRemoveFromCart = useCallback(
+    (productId: string) => {
+      persistCart(cartItems.filter((i) => i.productId !== productId));
+    },
+    [cartItems, persistCart]
+  );
+
+  const handleClearCart = useCallback(() => {
+    persistCart([], 'none', 0, 'cash');
+  }, [persistCart]);
+
+  const handleCompleteBill = async (): Promise<BillWithItems> => {
+    const completed = await localCompleteBillAtomic({
+      items: cartItems,
+      discountType,
+      discountValue,
+      paymentMethod,
+      allowOversell: settings.allow_oversell === 1,
+    });
+    await refreshFromIndexedDb();
+    triggerSync();
+    return completed;
+  };
+
+  const handleVoidBill = async (billId: string, reason: string) => {
+    await localVoidBillAtomic(billId, reason);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
+  const handleSaveProduct = async (
+    data: Omit<Product, 'id' | 'version' | 'created_at' | 'updated_at'> & { id?: string }
+  ) => {
+    await localUpsertProduct(data);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
+  const handleSaveCategory = async (input: { id?: string; name: string; is_active?: number }) => {
+    await localUpsertCategory(input);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
+  const handleReceiveStock = async (params: {
+    productId: string;
+    qty: number;
+    unitCostPaisa: number;
+    supplierName: string;
+    receivedAt: string;
+    notes?: string;
+  }) => {
+    await localReceiveStockAtomic(params);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
+  const handleAdjustStock = async (params: {
+    productId: string;
+    qtyChange: number;
+    movementType: Extract<MovementType, 'correction' | 'damaged' | 'expired' | 'adjustment'>;
+    reason: string;
+  }) => {
+    await localAdjustStockAtomic(params);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
+  const handleSaveSettings = async (patch: Partial<BusinessSettings>) => {
+    await localUpdateSettings(patch);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
+  const handleSignOut = async () => {
+    if (authToken && isOnline) {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+      }).catch(() => {});
+    }
+    setAuthToken(null);
+    setUnlockedOffline(false);
+  };
+
+  const cartSummary = useMemo(() => {
+    let count = 0;
+    let totalPaisa = 0;
+    for (const i of cartItems) {
+      count += i.qty;
+      totalPaisa += Math.round(i.unitPricePaisa * i.qty);
+    }
+    return { count, totalPaisa };
+  }, [cartItems]);
+
+  const unresolvedConflictCount = useMemo(
+    () => conflicts.filter((c) => !c.resolved).length,
+    [conflicts]
+  );
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-600">
+        Loading Jamal Frozen Food...
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <AuthScreen
+        initialized={authStatus.initialized}
+        envPasswordActive={authStatus.envPasswordActive}
+        isOnline={isOnline}
+        onAuthenticated={(token, offlineMode) => {
+          if (offlineMode) {
+            setUnlockedOffline(true);
+            setAuthToken(null);
+          } else {
+            setAuthToken(token);
+            setUnlockedOffline(false);
+          }
+          setSection('items');
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+      <AppNavigation
+        activeSection={section}
+        onNavigate={setSection}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+        cartCount={cartSummary.count}
+        cartTotalPaisa={cartSummary.totalPaisa}
+        syncStatus={syncStatus}
+        pendingCount={pendingCount}
+        conflictCount={unresolvedConflictCount}
+        onManualSync={triggerSync}
+        onOpenConflicts={() => setConflictsModalOpen(true)}
+        onSignOut={handleSignOut}
+      />
+
+      <main className="flex-1 flex flex-col min-w-0">
+        {section === 'items' && (
+          <ItemsPage
+            products={products}
+            categories={categories}
+            settings={settings}
+            cartItems={cartItems}
+            onAddToCart={handleAddToCart}
+            onOpenAddProduct={() => setProductModal({ open: true, product: null })}
+            onOpenEditProduct={(p) => setProductModal({ open: true, product: p })}
+            onOpenCategories={() => setCategoryModalOpen(true)}
+            onOpenStockManagement={(tab = 'receive', productId) =>
+              setStockModal({ open: true, tab, productId })
+            }
+            onGoToBilling={() => setSection('billing')}
+          />
+        )}
+
+        {section === 'billing' && (
+          <BillingPage
+            products={products}
+            bills={bills}
+            settings={settings}
+            cartItems={cartItems}
+            discountType={discountType}
+            discountValue={discountValue}
+            paymentMethod={paymentMethod}
+            onAddToCart={handleAddToCart}
+            onUpdateCartQty={handleUpdateCartQty}
+            onRemoveFromCart={handleRemoveFromCart}
+            onClearCart={handleClearCart}
+            onChangeDiscount={(t, v) => persistCart(cartItems, t, v, paymentMethod)}
+            onChangePaymentMethod={(m) => persistCart(cartItems, discountType, discountValue, m)}
+            onCompleteBill={handleCompleteBill}
+            onVoidBill={handleVoidBill}
+            onBackToItems={() => setSection('items')}
+          />
+        )}
+
+        {section === 'analytics' && (
+          <AnalyticsPage
+            products={products}
+            categories={categories}
+            bills={bills}
+            stockMovements={stockMovements}
+            stockReceipts={stockReceipts}
+            settings={settings}
+            pendingSyncCount={pendingCount}
+            isOnline={isOnline}
+            authToken={authToken}
+          />
+        )}
+
+        {section === 'settings' && (
+          <SettingsPage
+            settings={settings}
+            isOnline={isOnline}
+            authToken={authToken}
+            syncStatus={syncStatus}
+            pendingSyncCount={pendingCount}
+            lastSyncedAt={lastSyncedAt}
+            conflicts={conflicts}
+            onSaveSettings={handleSaveSettings}
+            onManualSync={triggerSync}
+            onResolveConflict={async (id) => {
+              await resolveConflictRecord(id);
+              await refreshFromIndexedDb();
+            }}
+            onAfterRestore={async () => {
+              await triggerSync();
+            }}
+          />
+        )}
+      </main>
+
+      {productModal.open && (
+        <ProductModal
+          product={productModal.product}
+          categories={categories}
+          defaultLowStockThreshold={settings.default_low_stock_threshold}
+          authToken={authToken}
+          isOnline={isOnline}
+          onClose={() => setProductModal({ open: false, product: null })}
+          onSaveProduct={handleSaveProduct}
+          onCreateCategoryInline={async (name) => {
+            const c = await localUpsertCategory({ name, is_active: 1 });
+            await refreshFromIndexedDb();
+            triggerSync();
+            return c;
+          }}
+          onViewStockHistory={(productId) => {
+            setProductModal({ open: false, product: null });
+            setStockModal({ open: true, tab: 'history', productId });
+          }}
+        />
+      )}
+
+      {categoryModalOpen && (
+        <CategoryModal
+          categories={categories}
+          products={products}
+          onClose={() => setCategoryModalOpen(false)}
+          onSaveCategory={handleSaveCategory}
+        />
+      )}
+
+      {stockModal.open && (
+        <StockManagementModal
+          products={products}
+          movements={stockMovements}
+          stockReceipts={stockReceipts}
+          initialTab={stockModal.tab}
+          initialProductId={stockModal.productId}
+          onClose={() => setStockModal({ open: false, tab: 'receive' })}
+          onReceiveStock={handleReceiveStock}
+          onAdjustStock={handleAdjustStock}
+        />
+      )}
+
+      {conflictsModalOpen && (
+        <ConflictsModal
+          conflicts={conflicts}
+          onClose={() => setConflictsModalOpen(false)}
+          onResolve={async (id) => {
+            await resolveConflictRecord(id);
+            await refreshFromIndexedDb();
+          }}
+          onOpenStockAdjust={() => setStockModal({ open: true, tab: 'adjust' })}
+        />
+      )}
+    </div>
+  );
+}

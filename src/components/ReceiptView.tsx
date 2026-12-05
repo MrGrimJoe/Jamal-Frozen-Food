@@ -1,0 +1,106 @@
+import React from 'react';
+import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
+import { formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
+
+interface ReceiptViewProps {
+  bill: BillWithItems;
+  settings: BusinessSettings;
+}
+
+export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
+  const paperClass =
+    settings.receipt_paper_size === '58mm'
+      ? 'receipt-sheet-58mm max-w-[260px]'
+      : settings.receipt_paper_size === 'a4'
+        ? 'receipt-sheet-a4 max-w-[640px]'
+        : 'receipt-sheet-80mm max-w-[330px]';
+
+  return (
+    <div
+      className={`print-only-container mx-auto bg-white border border-slate-200 rounded-xl p-5 text-slate-900 font-mono text-xs ${paperClass}`}
+    >
+      <div className="text-center border-b border-dashed border-slate-300 pb-3 mb-3">
+        <div className="text-base font-bold tracking-tight font-display">
+          {settings.business_name || 'Jamal Frozen Food'}
+        </div>
+        {settings.address && <div className="text-[11px] text-slate-600 mt-0.5">{settings.address}</div>}
+        {settings.phone && <div className="text-[11px] text-slate-600">{settings.phone}</div>}
+      </div>
+
+      <div className="space-y-1 text-[11px] border-b border-dashed border-slate-300 pb-2.5 mb-2.5">
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Receipt #:</span>
+          <span className="font-semibold">{bill.receipt_number}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Date:</span>
+          <span>{formatDateTime(bill.created_at)}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="text-slate-600">Payment:</span>
+          <span className="capitalize">{bill.payment_method.replace('_', ' ')}</span>
+        </div>
+        {bill.status === 'voided' && (
+          <div className="text-center font-bold text-red-700 border border-red-300 py-1 mt-1 rounded">
+            VOIDED RECEIPT
+          </div>
+        )}
+      </div>
+
+      <table className="w-full text-[11px] mb-2.5">
+        <thead>
+          <tr className="border-b border-slate-300 text-slate-600">
+            <th className="py-1 text-left font-semibold">Item</th>
+            <th className="py-1 text-right font-semibold">Qty</th>
+            <th className="py-1 text-right font-semibold">Price</th>
+            <th className="py-1 text-right font-semibold">Total</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {bill.items.map((item) => (
+            <tr key={item.id}>
+              <td className="py-1.5 pr-1.5 align-top font-sans font-medium text-slate-900">
+                {item.product_name_snapshot}
+              </td>
+              <td className="py-1.5 text-right align-top whitespace-nowrap">
+                {formatQty(item.qty)} {item.unit_snapshot}
+              </td>
+              <td className="py-1.5 text-right align-top whitespace-nowrap">
+                {(item.unit_price_paisa / 100).toFixed(0)}
+              </td>
+              <td className="py-1.5 text-right align-top font-semibold whitespace-nowrap">
+                {(item.line_total_paisa / 100).toFixed(0)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="border-t border-dashed border-slate-300 pt-2.5 space-y-1 text-xs">
+        <div className="flex justify-between">
+          <span>Subtotal</span>
+          <span>{formatPkr(bill.subtotal_paisa)}</span>
+        </div>
+        {bill.discount_paisa > 0 && (
+          <div className="flex justify-between text-slate-700">
+            <span>
+              Discount
+              {bill.discount_type === 'percent' ? ` (${bill.discount_value}%)` : ''}
+            </span>
+            <span>-{formatPkr(bill.discount_paisa)}</span>
+          </div>
+        )}
+        <div className="flex justify-between text-sm font-bold border-t border-slate-300 pt-1.5 mt-1.5">
+          <span>TOTAL</span>
+          <span>{formatPkr(bill.total_paisa)}</span>
+        </div>
+      </div>
+
+      {settings.receipt_footer && (
+        <div className="mt-4 pt-2.5 border-t border-dashed border-slate-300 text-center text-[11px] text-slate-600 font-sans">
+          {settings.receipt_footer}
+        </div>
+      )}
+    </div>
+  );
+};

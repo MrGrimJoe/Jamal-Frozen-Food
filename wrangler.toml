@@ -1,0 +1,21 @@
+name = "jamal-frozen-food-pos"
+main = "workers/src/index.ts"
+compatibility_date = "2026-01-15"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_NAME = "Jamal Frozen Food"
+B2_RETENTION_DAYS = "30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jamal_frozen_food_db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "jamal-frozen-food-assets"
+
+[triggers]
+crons = ["0 2 * * *"]

@@ -1,0 +1,610 @@
+import React, { useState } from 'react';
+import { History, Image as ImageIcon, Plus, Power, Snowflake, X } from 'lucide-react';
+import type { Category, Product, ProductDisplayMode } from '../shared/types.ts';
+import { paisaToPkr, pkrToPaisa } from '../lib/currency.ts';
+
+interface ProductModalProps {
+  product: Product | null;
+  categories: Category[];
+  defaultLowStockThreshold: number;
+  authToken: string | null;
+  isOnline: boolean;
+  onClose: () => void;
+  onSaveProduct: (
+    data: Omit<Product, 'id' | 'version' | 'created_at' | 'updated_at'> & { id?: string }
+  ) => Promise<void>;
+  onCreateCategoryInline: (name: string) => Promise<Category>;
+  onViewStockHistory?: (productId: string) => void;
+}
+
+const STANDARD_UNITS = ['pcs', 'packets', 'boxes', 'kg', 'g'];
+
+function resizeImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 640;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/webp', 0.85));
+      };
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => reject(new Error('Failed to read image'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export const ProductModal: React.FC<ProductModalProps> = ({
+  product,
+  categories,
+  defaultLowStockThreshold,
+  authToken,
+  isOnline,
+  onClose,
+  onSaveProduct,
+  onCreateCategoryInline,
+  onViewStockHistory,
+}) => {
+  const isEditing = Boolean(product);
+
+  const [name, setName] = useState(product?.name ?? '');
+  const [sku, setSku] = useState(
+    product?.sku ?? `JFF-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+  );
+  const [barcode, setBarcode] = useState(product?.barcode ?? '');
+  const [categoryId, setCategoryId] = useState(product?.category_id ?? '');
+  const [description, setDescription] = useState(product?.description ?? '');
+  const [displayMode, setDisplayMode] = useState<ProductDisplayMode>(
+    product?.display_mode ?? 'initials'
+  );
+  const [iconOrInitials, setIconOrInitials] = useState(product?.icon_or_initials ?? '');
+  const [imageUrl, setImageUrl] = useState(product?.image_url ?? '');
+
+  const initialUnit = product?.unit ?? 'packets';
+  const isCustomInit = !STANDARD_UNITS.includes(initialUnit);
+  const [unitSelect, setUnitSelect] = useState(isCustomInit ? 'custom' : initialUnit);
+  const [customUnit, setCustomUnit] = useState(isCustomInit ? initialUnit : '');
+
+  const [purchaseCostPkr, setPurchaseCostPkr] = useState(
+    product ? String(paisaToPkr(product.purchase_cost_paisa)) : ''
+  );
+  const [sellingPricePkr, setSellingPricePkr] = useState(
+    product ? String(paisaToPkr(product.selling_price_paisa)) : ''
+  );
+  const [openingQty, setOpeningQty] = useState(product ? String(product.current_qty) : '0');
+  const [lowStockThreshold, setLowStockThreshold] = useState(
+    product ? String(product.low_stock_threshold) : String(defaultLowStockThreshold)
+  );
+  const [isActive, setIsActive] = useState(product ? product.is_active === 1 : true);
+
+  const [showInlineCategory, setShowInlineCategory] = useState(false);
+  const [inlineCategoryName, setInlineCategoryName] = useState('');
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const activeCategories = categories.filter((c) => c.is_active === 1 || c.id === categoryId);
+
+  const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploadingImg(true);
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
+      if (isOnline && authToken) {
+        const resp = await fetch('/api/products/image', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({
+            dataUrl,
+            productId: product?.id ?? `new-${Date.now()}`,
+          }),
+        });
+        if (resp.ok) {
+          const uploaded = (await resp.json()) as { url: string };
+          setImageUrl(uploaded.url);
+          setDisplayMode('image');
+          return;
+        }
+      }
+      // Offline fallback: persist compact compressed WebP DataURL in IndexedDB
+      setImageUrl(dataUrl);
+      setDisplayMode('image');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Image processing failed.');
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
+  const handleInlineCategoryCreate = async () => {
+    const clean = inlineCategoryName.trim();
+    if (!clean) return;
+    try {
+      const created = await onCreateCategoryInline(clean);
+      setCategoryId(created.id);
+      setInlineCategoryName('');
+      setShowInlineCategory(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create category.');
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const finalUnit = unitSelect === 'custom' ? customUnit.trim() : unitSelect;
+    if (!name.trim()) {
+      setError('Product name is required.');
+      return;
+    }
+    if (!sku.trim()) {
+      setError('Unique SKU is required.');
+      return;
+    }
+    if (!finalUnit) {
+      setError('Please specify a product unit.');
+      return;
+    }
+
+    const costNum = Number(purchaseCostPkr || 0);
+    const priceNum = Number(sellingPricePkr || 0);
+    const qtyNum = Number(openingQty || 0);
+    const thresholdNum = Number(lowStockThreshold || 0);
+
+    if (!Number.isFinite(costNum) || costNum < 0) {
+      setError('Purchase cost must be 0 or greater.');
+      return;
+    }
+    if (!Number.isFinite(priceNum) || priceNum < 0) {
+      setError('Selling price must be 0 or greater.');
+      return;
+    }
+    if (!Number.isFinite(thresholdNum) || thresholdNum < 0) {
+      setError('Low-stock threshold must be 0 or greater.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const computedInitials =
+        iconOrInitials.trim() ||
+        name
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() ?? '')
+          .join('');
+
+      await onSaveProduct({
+        id: product?.id,
+        name: name.trim(),
+        sku: sku.trim(),
+        barcode: barcode.trim() || null,
+        category_id: categoryId || null,
+        description: description.trim(),
+        image_url: imageUrl,
+        display_mode: displayMode,
+        icon_or_initials: computedInitials,
+        unit: finalUnit,
+        purchase_cost_paisa: pkrToPaisa(costNum),
+        selling_price_paisa: pkrToPaisa(priceNum),
+        current_qty: isEditing ? product!.current_qty : qtyNum,
+        low_stock_threshold: thresholdNum,
+        opening_stock_qty: isEditing ? product!.opening_stock_qty : qtyNum,
+        is_active: isActive ? 1 : 0,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save product.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              {isEditing ? `Edit Product — ${product?.name}` : 'Add New Product'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {isEditing
+                ? 'Price updates affect future sales only; historical receipts remain unchanged.'
+                : 'Enter product identity, unit, pricing, and opening inventory.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-6">
+          {/* Section 1: Basic Information */}
+          <section className="space-y-3">
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Basic Information
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Chicken Paratha Pack (5 pcs)"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  SKU / Identifier *
+                </label>
+                <input
+                  type="text"
+                  value={sku}
+                  onChange={(e) => setSku(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Barcode (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)}
+                  placeholder="Scan or enter barcode"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-sm font-medium text-slate-700">Category</label>
+                  <button
+                    type="button"
+                    onClick={() => setShowInlineCategory((v) => !v)}
+                    className="text-xs font-medium text-teal-700 hover:text-teal-800 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>New Category</span>
+                  </button>
+                </div>
+
+                {showInlineCategory ? (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={inlineCategoryName}
+                      onChange={(e) => setInlineCategoryName(e.target.value)}
+                      placeholder="Category name"
+                      className="flex-1 px-3 py-2 text-sm border border-teal-500 rounded-lg focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleInlineCategoryCreate}
+                      className="px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-medium hover:bg-teal-800 cursor-pointer"
+                    >
+                      Create
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowInlineCategory(false)}
+                      className="px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-600 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <select
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  >
+                    <option value="">Uncategorized</option>
+                    {activeCategories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Description (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Pack weight, brand, or freezer aisle note"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+
+              {/* Display Mode */}
+              <div className="sm:col-span-2 border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-700">Tile Display Mode</span>
+                  <div className="flex items-center gap-1 p-0.5 bg-slate-200/70 rounded-lg">
+                    {(
+                      [
+                        { id: 'initials', label: 'Initials' },
+                        { id: 'icon', label: 'Icon' },
+                        { id: 'image', label: 'Photo' },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setDisplayMode(m.id)}
+                        className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                          displayMode === m.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {displayMode === 'initials' && (
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-teal-700 text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
+                      {iconOrInitials ||
+                        name
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((w) => w[0]?.toUpperCase() ?? '')
+                          .join('') ||
+                        'JF'}
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={4}
+                      value={iconOrInitials}
+                      onChange={(e) => setIconOrInitials(e.target.value.toUpperCase())}
+                      placeholder="Custom initials (e.g. CP)"
+                      className="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
+                    />
+                  </div>
+                )}
+
+                {displayMode === 'icon' && (
+                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <div className="w-10 h-10 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center">
+                      <Snowflake className="w-5 h-5" />
+                    </div>
+                    <span>Displays a clean cold-chain product emblem on the POS grid.</span>
+                  </div>
+                )}
+
+                {displayMode === 'image' && (
+                  <div className="flex items-center gap-3">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={name || 'Product'}
+                        className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
+                        <ImageIcon className="w-5 h-5" />
+                      </div>
+                    )}
+                    <label className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                      {uploadingImg ? 'Processing...' : imageUrl ? 'Replace Image' : 'Upload Product Photo'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleImageFile}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Section 2: Unit & Pricing */}
+          <section className="space-y-3 pt-2 border-t border-slate-200">
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Unit & Pricing (PKR)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Unit *</label>
+                <select
+                  value={unitSelect}
+                  onChange={(e) => setUnitSelect(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  <option value="pcs">Pieces (pcs)</option>
+                  <option value="packets">Packets</option>
+                  <option value="boxes">Boxes</option>
+                  <option value="kg">Kilograms (kg)</option>
+                  <option value="g">Grams (g)</option>
+                  <option value="custom">Custom unit...</option>
+                </select>
+                {unitSelect === 'custom' && (
+                  <input
+                    type="text"
+                    value={customUnit}
+                    onChange={(e) => setCustomUnit(e.target.value)}
+                    placeholder="e.g. trays, cartons"
+                    className="mt-2 w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg"
+                    required
+                  />
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Purchase Cost (Private)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={purchaseCostPkr}
+                  onChange={(e) => setPurchaseCostPkr(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Selling Price *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={sellingPricePkr}
+                  onChange={(e) => setSellingPricePkr(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  required
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section 3: Inventory */}
+          <section className="space-y-3 pt-2 border-t border-slate-200">
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Inventory Control
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  {isEditing ? 'Current Stock (Adjust via Stock Management)' : 'Opening Stock Quantity'}
+                </label>
+                <input
+                  type="number"
+                  step="0.001"
+                  value={openingQty}
+                  disabled={isEditing}
+                  onChange={(e) => setOpeningQty(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Low-Stock Warning Threshold
+                </label>
+                <input
+                  type="number"
+                  step="0.001"
+                  min="0"
+                  value={lowStockThreshold}
+                  onChange={(e) => setLowStockThreshold(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+            </div>
+
+            {isEditing && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsActive((v) => !v)}
+                  className={`min-h-[38px] px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
+                    isActive
+                      ? 'border-red-200 text-red-700 hover:bg-red-50'
+                      : 'border-teal-200 text-teal-700 hover:bg-teal-50'
+                  }`}
+                >
+                  <Power className="w-3.5 h-3.5" />
+                  <span>{isActive ? 'Deactivate Product' : 'Reactivate Product'}</span>
+                </button>
+
+                {onViewStockHistory && product && (
+                  <button
+                    type="button"
+                    onClick={() => onViewStockHistory(product.id)}
+                    className="min-h-[38px] px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                    <span>View Stock History</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+
+          {error && (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div className="pt-2 border-t border-slate-200 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[42px] px-4 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="min-h-[42px] px-5 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 disabled:opacity-60 cursor-pointer"
+            >
+              {busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Product'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

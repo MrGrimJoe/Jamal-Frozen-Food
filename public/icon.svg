@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="96" fill="#0F766E" />
+  <rect x="36" y="36" width="440" height="440" rx="72" stroke="#CCFBF1" stroke-opacity="0.22" stroke-width="6" />
+  <!-- Geometric Snowflake / Cold-Chain Seal -->
+  <g stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="256" y1="108" x2="256" y2="404" />
+    <line x1="128" y1="182" x2="384" y2="330" />
+    <line x1="384" y1="182" x2="128" y2="330" />
+    <polyline points="216,144 256,184 296,144" />
+    <polyline points="216,368 256,328 296,368" />
+    <polyline points="146,232 198,218 184,166" />
+    <polyline points="366,280 314,294 328,346" />
+    <polyline points="328,166 314,218 366,232" />
+    <polyline points="184,346 198,294 146,280" />
+  </g>
+  <circle cx="256" cy="256" r="24" fill="#0F766E" stroke="#FFFFFF" stroke-width="18" />
+</svg>
