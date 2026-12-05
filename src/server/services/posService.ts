@@ -18,6 +18,7 @@ import type {
   SyncQueueItem,
   VoidRecord,
 } from '../../shared/types.ts';
+import { cleanLabel, productLabel } from '../../shared/productLabel.ts';
 
 function roundQty(n: number): number {
   return Math.round(n * 1000) / 1000;
@@ -156,6 +157,8 @@ export interface UpsertProductInput {
   sku: string;
   barcode?: string | null;
   category_id?: string | null;
+  brand?: string;
+  size_label?: string;
   description?: string;
   image_url?: string;
   display_mode?: 'image' | 'initials' | 'icon';
@@ -198,10 +201,38 @@ export function upsertProduct(db: Database.Database, input: UpsertProductInput):
   const tx = db.transaction(() => {
     const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id) as Product | undefined;
 
+    // Brand: reuse the spelling already in the catalogue so "kolson" and "Kolson" never split into two brands.
+    const rawBrand = cleanLabel(input.brand ?? existing?.brand);
+    const knownBrand = rawBrand
+      ? (db
+          .prepare("SELECT brand FROM products WHERE brand != '' AND LOWER(brand) = LOWER(?) LIMIT 1")
+          .get(rawBrand) as { brand: string } | undefined)
+      : undefined;
+    const brand = knownBrand?.brand ?? rawBrand;
+    const sizeLabel = cleanLabel(input.size_label ?? existing?.size_label);
+
+    // Block two items that are the same brand + name + size (only checked when that identity is new or changed).
+    const identityChanged =
+      !existing ||
+      existing.name.toLowerCase() !== name.toLowerCase() ||
+      (existing.brand ?? '').toLowerCase() !== brand.toLowerCase() ||
+      (existing.size_label ?? '').toLowerCase() !== sizeLabel.toLowerCase();
+    if (identityChanged && (brand || sizeLabel)) {
+      const clash = db
+        .prepare(
+          `SELECT id FROM products
+           WHERE id != ? AND LOWER(name) = LOWER(?) AND LOWER(brand) = LOWER(?) AND LOWER(size_label) = LOWER(?)`
+        )
+        .get(id, name, brand, sizeLabel);
+      if (clash) {
+        throw new Error(`"${productLabel({ name, brand, size_label: sizeLabel })}" already exists. Edit that item or pick a different size.`);
+      }
+    }
+
     if (existing) {
       db.prepare(
         `UPDATE products SET
-          name = ?, sku = ?, barcode = ?, category_id = ?, description = ?,
+          name = ?, sku = ?, barcode = ?, category_id = ?, brand = ?, size_label = ?, description = ?,
           image_url = ?, display_mode = ?, icon_or_initials = ?, unit = ?,
           purchase_cost_paisa = ?, selling_price_paisa = ?, low_stock_threshold = ?,
           is_active = ?, version = version + 1, updated_at = ?
@@ -211,6 +242,8 @@ export function upsertProduct(db: Database.Database, input: UpsertProductInput):
         sku,
         barcode,
         categoryId,
+        brand,
+        sizeLabel,
         input.description ?? existing.description,
         input.image_url ?? existing.image_url,
         input.display_mode ?? existing.display_mode,
@@ -235,17 +268,19 @@ export function upsertProduct(db: Database.Database, input: UpsertProductInput):
       const currentQty = roundQty(Number(input.current_qty ?? openingQty));
       db.prepare(
         `INSERT INTO products (
-          id, name, sku, barcode, category_id, description, image_url, display_mode,
+          id, name, sku, barcode, category_id, brand, size_label, description, image_url, display_mode,
           icon_or_initials, unit, purchase_cost_paisa, selling_price_paisa,
           current_qty, low_stock_threshold, opening_stock_qty, is_active, version,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
       ).run(
         id,
         name,
         sku,
         barcode,
         categoryId,
+        brand,
+        sizeLabel,
         input.description ?? '',
         input.image_url ?? '',
         input.display_mode ?? 'initials',
@@ -277,12 +312,52 @@ export function upsertProduct(db: Database.Database, input: UpsertProductInput):
         );
       }
 
-      writeAudit(db, 'owner', 'CREATE_PRODUCT', 'products', id, { name, sku, openingQty });
+      writeAudit(db, 'owner', 'CREATE_PRODUCT', 'products', id, { name, brand, size_label: sizeLabel, sku, openingQty });
     }
 
     return db.prepare('SELECT * FROM products WHERE id = ?').get(id) as Product;
   });
 
+  return tx();
+}
+
+export type DeleteProductOutcome = 'deleted' | 'archived';
+
+/**
+ * Delete an item. Items that were never sold or received are erased completely (with their
+ * opening/adjustment stock history). Items that appear on any bill or stock receipt cannot be erased
+ * without corrupting receipts and reports, so they are archived instead (hidden from selling,
+ * kept under "Archived"). Safe to replay: deleting an already-deleted item is a no-op.
+ */
+export function deleteProduct(
+  db: Database.Database,
+  productId: string,
+  actor = 'owner'
+): { outcome: DeleteProductOutcome; product_id: string } {
+  const tx = db.transaction((): { outcome: DeleteProductOutcome; product_id: string } => {
+    const product = db.prepare('SELECT * FROM products WHERE id = ?').get(productId) as Product | undefined;
+    if (!product) return { outcome: 'deleted', product_id: productId };
+
+    const used =
+      (db.prepare('SELECT COUNT(*) as c FROM bill_items WHERE product_id = ?').get(productId) as { c: number }).c +
+      (db.prepare('SELECT COUNT(*) as c FROM stock_receipt_items WHERE product_id = ?').get(productId) as { c: number }).c;
+
+    const details = { name: product.name, brand: product.brand, size_label: product.size_label, sku: product.sku, qty: product.current_qty };
+
+    if (used > 0) {
+      db.prepare('UPDATE products SET is_active = 0, version = version + 1, updated_at = ? WHERE id = ?').run(
+        new Date().toISOString(),
+        productId
+      );
+      writeAudit(db, actor, 'ARCHIVE_PRODUCT', 'products', productId, details);
+      return { outcome: 'archived', product_id: productId };
+    }
+
+    db.prepare('DELETE FROM stock_movements WHERE product_id = ?').run(productId);
+    db.prepare('DELETE FROM products WHERE id = ?').run(productId);
+    writeAudit(db, actor, 'DELETE_PRODUCT', 'products', productId, details);
+    return { outcome: 'deleted', product_id: productId };
+  });
   return tx();
 }
 
@@ -377,7 +452,7 @@ export function completeBill(
         id: crypto.randomUUID(),
         bill_id: billId,
         product_id: product.id,
-        product_name_snapshot: product.name,
+        product_name_snapshot: productLabel(product),
         unit_snapshot: product.unit,
         qty,
         unit_price_paisa: unitPricePaisa,
@@ -761,27 +836,33 @@ export function listBillsWithItems(db: Database.Database, limit = 500): BillWith
 }
 
 export function listStockMovements(db: Database.Database, productId?: string, limit = 500): StockMovement[] {
-  if (productId) {
-    return db
-      .prepare(
-        `SELECT m.*, p.name as product_name, p.unit as unit
-         FROM stock_movements m
-         JOIN products p ON p.id = m.product_id
-         WHERE m.product_id = ?
-         ORDER BY m.created_at DESC
-         LIMIT ?`
-      )
-      .all(productId, limit) as StockMovement[];
-  }
-  return db
-    .prepare(
-      `SELECT m.*, p.name as product_name, p.unit as unit
-       FROM stock_movements m
-       JOIN products p ON p.id = m.product_id
-       ORDER BY m.created_at DESC
-       LIMIT ?`
-    )
-    .all(limit) as StockMovement[];
+  const rows = (
+    productId
+      ? db
+          .prepare(
+            `SELECT m.*, p.name as product_name, p.brand as product_brand, p.size_label as product_size, p.unit as unit
+             FROM stock_movements m
+             JOIN products p ON p.id = m.product_id
+             WHERE m.product_id = ?
+             ORDER BY m.created_at DESC
+             LIMIT ?`
+          )
+          .all(productId, limit)
+      : db
+          .prepare(
+            `SELECT m.*, p.name as product_name, p.brand as product_brand, p.size_label as product_size, p.unit as unit
+             FROM stock_movements m
+             JOIN products p ON p.id = m.product_id
+             ORDER BY m.created_at DESC
+             LIMIT ?`
+          )
+          .all(limit)
+  ) as Array<StockMovement & { product_brand: string; product_size: string }>;
+
+  return rows.map(({ product_brand, product_size, ...m }) => ({
+    ...m,
+    product_name: productLabel({ name: m.product_name ?? '', brand: product_brand, size_label: product_size }),
+  }));
 }
 
 export function listStockReceipts(db: Database.Database, limit = 200): StockReceiptWithItems[] {
@@ -789,14 +870,21 @@ export function listStockReceipts(db: Database.Database, limit = 200): StockRece
     .prepare('SELECT * FROM stock_receipts ORDER BY received_at DESC LIMIT ?')
     .all(limit) as StockReceipt[];
   const getItems = db.prepare(
-    `SELECT sri.*, p.name as product_name, p.unit as unit
+    `SELECT sri.*, p.name as product_name, p.brand as product_brand, p.size_label as product_size, p.unit as unit
      FROM stock_receipt_items sri
      JOIN products p ON p.id = sri.product_id
      WHERE sri.stock_receipt_id = ?`
   );
   return receipts.map((r) => ({
     ...r,
-    items: getItems.all(r.id) as Array<StockReceiptItem & { product_name?: string; unit?: string }>,
+    items: (
+      getItems.all(r.id) as Array<
+        StockReceiptItem & { product_name?: string; product_brand?: string; product_size?: string; unit?: string }
+      >
+    ).map(({ product_brand, product_size, ...item }) => ({
+      ...item,
+      product_name: productLabel({ name: item.product_name ?? '', brand: product_brand, size_label: product_size }),
+    })),
   }));
 }
 
@@ -857,6 +945,8 @@ export function processSyncBatch(
         upsertCategory(db, op.payload as { id?: string; name: string; is_active?: number });
       } else if (op.operation_type === 'UPSERT_PRODUCT') {
         upsertProduct(db, op.payload as unknown as UpsertProductInput);
+      } else if (op.operation_type === 'DELETE_PRODUCT') {
+        deleteProduct(db, String((op.payload as { id?: string }).id || ''));
       } else if (op.operation_type === 'COMPLETE_BILL') {
         const res = completeBill(db, {
           ...(op.payload as unknown as CompleteBillInput),

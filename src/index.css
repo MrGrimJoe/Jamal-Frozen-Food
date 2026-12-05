@@ -92,3 +92,30 @@
     line-height: 1.5 !important;
   }
 }
+
+/* Placeholder text carries hints (e.g. brand examples), so it must meet 4.5:1 on both white and #f5f7fa. */
+input::placeholder,
+textarea::placeholder {
+  color: #5b6a7f !important;
+  opacity: 1;
+}
+
+/* Keyboard users get a clear focus ring on every control. */
+button:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid #0d6e6e;
+  outline-offset: 2px;
+}
+
+/* Honour "reduce transparency": drop blur and use solid surfaces. */
+@media (prefers-reduced-transparency: reduce) {
+  .backdrop-blur-xl,
+  .backdrop-blur-lg,
+  .backdrop-blur-md,
+  .backdrop-blur-sm,
+  .backdrop-blur {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

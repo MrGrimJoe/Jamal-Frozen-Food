@@ -4,6 +4,7 @@ import { AnalyticsPage } from './components/AnalyticsPage.tsx';
 import { BillingPage } from './components/BillingPage.tsx';
 import { CategoryModal } from './components/CategoryModal.tsx';
 import { ConflictsModal } from './components/ConflictsModal.tsx';
+import { DeleteProductDialog } from './components/DeleteProductDialog.tsx';
 import { ItemsPage } from './components/ItemsPage.tsx';
 import { ProductModal } from './components/ProductModal.tsx';
 import { SettingsPage } from './components/SettingsPage.tsx';
@@ -15,6 +16,7 @@ import {
   getDraftCart,
   localAdjustStockAtomic,
   localCompleteBillAtomic,
+  localDeleteProduct,
   localReceiveStockAtomic,
   localUpdateSettings,
   localUpsertCategory,
@@ -24,6 +26,7 @@ import {
   saveDraftCart,
 } from './lib/indexedDb.ts';
 import { runSyncCycle, type SyncStatus } from './lib/syncEngine.ts';
+import { productLabel } from './shared/productLabel.ts';
 import type {
   BillWithItems,
   BusinessSettings,
@@ -99,6 +102,14 @@ export default function App() {
     productId?: string;
   }>({ open: false, tab: 'receive' });
   const [conflictsModalOpen, setConflictsModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 9000);
+    return () => clearTimeout(t);
+  }, [flash]);
 
   const isAuthenticated = Boolean(authToken) || unlockedOffline;
 
@@ -245,7 +256,7 @@ export default function App() {
       const allowOversell = settings.allow_oversell === 1;
 
       if (!allowOversell && (product.current_qty <= 0 || nextQty > product.current_qty)) {
-        return `Insufficient stock for ${product.name}: available ${product.current_qty} ${product.unit}.`;
+        return `Insufficient stock for ${productLabel(product)}: available ${product.current_qty} ${product.unit}.`;
       }
 
       if (existing) {
@@ -253,6 +264,7 @@ export default function App() {
           i.productId === product.id
             ? {
                 ...i,
+                name: productLabel(product),
                 qty: nextQty,
                 unitPricePaisa: product.selling_price_paisa,
                 unitCostPaisa: product.purchase_cost_paisa,
@@ -264,7 +276,7 @@ export default function App() {
       } else {
         const added: CartItem = {
           productId: product.id,
-          name: product.name,
+          name: productLabel(product),
           sku: product.sku,
           unit: product.unit,
           qty: 1,
@@ -286,7 +298,7 @@ export default function App() {
       const cleanQty = Math.round(qty * 1000) / 1000;
 
       if (prod && !allowOversell && cleanQty > prod.current_qty) {
-        return `Insufficient stock for ${prod.name}: available ${prod.current_qty} ${prod.unit}.`;
+        return `Insufficient stock for ${productLabel(prod)}: available ${prod.current_qty} ${prod.unit}.`;
       }
 
       const updated = cartItems.map((i) =>
@@ -334,6 +346,28 @@ export default function App() {
     await localUpsertProduct(data);
     await refreshFromIndexedDb();
     triggerSync();
+  };
+
+  const handleConfirmDelete = async (product: Product) => {
+    const label = productLabel(product);
+    const outcome = await localDeleteProduct(product.id);
+
+    // A removed item must not stay on the active bill.
+    if (cartItems.some((i) => i.productId === product.id)) {
+      const remaining = cartItems.filter((i) => i.productId !== product.id);
+      setCartItems(remaining);
+      await saveDraftCart({ items: remaining, discountType, discountValue, paymentMethod });
+    }
+
+    setDeleteTarget(null);
+    setProductModal({ open: false, product: null });
+    await refreshFromIndexedDb();
+    triggerSync();
+    setFlash(
+      outcome === 'deleted'
+        ? `Deleted "${label}".`
+        : `"${label}" appears on past bills, so it was archived instead of erased. Find it under Archived.`
+    );
   };
 
   const handleSaveCategory = async (input: { id?: string; name: string; is_active?: number }) => {
@@ -456,6 +490,7 @@ export default function App() {
             onClearCart={handleClearCart}
             onOpenAddProduct={() => setProductModal({ open: true, product: null })}
             onOpenEditProduct={(p) => setProductModal({ open: true, product: p })}
+            onRequestDelete={setDeleteTarget}
             onOpenCategories={() => setCategoryModalOpen(true)}
             onOpenStockManagement={(tab = 'receive', productId) =>
               setStockModal({ open: true, tab, productId })
@@ -524,12 +559,14 @@ export default function App() {
       {productModal.open && (
         <ProductModal
           product={productModal.product}
+          products={products}
           categories={categories}
           defaultLowStockThreshold={settings.default_low_stock_threshold}
           authToken={authToken}
           isOnline={isOnline}
           onClose={() => setProductModal({ open: false, product: null })}
           onSaveProduct={handleSaveProduct}
+          onRequestDelete={setDeleteTarget}
           onCreateCategoryInline={async (name) => {
             const c = await localUpsertCategory({ name, is_active: 1 });
             await refreshFromIndexedDb();
@@ -563,6 +600,26 @@ export default function App() {
           onReceiveStock={handleReceiveStock}
           onAdjustStock={handleAdjustStock}
         />
+      )}
+
+      {deleteTarget && (
+        <DeleteProductDialog
+          product={deleteTarget}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
+
+      {flash && (
+        <div
+          role="status"
+          className="no-print fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] md:max-w-md rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-xl flex items-start gap-3"
+        >
+          <span className="flex-1">{flash}</span>
+          <button type="button" onClick={() => setFlash(null)} aria-label="Dismiss" className="text-slate-400 hover:text-white cursor-pointer">
+            ×
+          </button>
+        </div>
       )}
 
       {conflictsModalOpen && (

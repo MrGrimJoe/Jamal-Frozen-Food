@@ -4,6 +4,7 @@ import type { MovementType, Product, StockMovement, StockReceiptWithItems } from
 import { formatDateTime, formatPkr, formatQty, paisaToPkr, pkrToPaisa } from '../lib/currency.ts';
 import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
+import { productLabel } from '../shared/productLabel.ts';
 
 interface StockManagementModalProps {
   products: Product[];
@@ -69,7 +70,8 @@ const ExpandableReceiptRow: React.FC<{
         <div className="px-3.5 pb-3 text-[11px]">
           <div className="rounded-lg bg-[#F5F7FA] border border-slate-900/[0.05] p-2.5 space-y-1.5">
             {sr.items.map((it) => {
-              const pName = products.find((p) => p.id === it.product_id)?.name ?? it.product_id;
+              const pFound = products.find((p) => p.id === it.product_id);
+              const pName = pFound ? productLabel(pFound) : it.product_id;
               return (
                 <div key={it.id} className="flex justify-between gap-2">
                   <span className="font-medium text-[#0B1220] truncate">
@@ -348,7 +350,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                     >
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} ({p.sku}) — Current: {formatQty(p.current_qty)} {p.unit}
+                          {productLabel(p)} ({p.sku}) — Current: {formatQty(p.current_qty)} {p.unit}
                         </option>
                       ))}
                     </select>
@@ -462,7 +464,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                 >
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} — Available: {formatQty(p.current_qty)} {p.unit}
+                      {productLabel(p)} — Available: {formatQty(p.current_qty)} {p.unit}
                     </option>
                   ))}
                 </select>
@@ -551,7 +553,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   <option value="">All Products</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} ({p.sku})
+                      {productLabel(p)} ({p.sku})
                     </option>
                   ))}
                 </select>
@@ -579,7 +581,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                         movement={m}
                         productName={
                           m.product_name ||
-                          products.find((p) => p.id === m.product_id)?.name ||
+                          (() => {
+                            const mp = products.find((p) => p.id === m.product_id);
+                            return mp ? productLabel(mp) : undefined;
+                          })() ||
                           m.product_id
                         }
                       />

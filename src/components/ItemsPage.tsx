@@ -7,6 +7,7 @@ import {
   Edit3,
   FolderOpen,
   History,
+  Layers,
   LayoutGrid,
   List,
   Minus,
@@ -27,6 +28,7 @@ import type {
 } from '../shared/types.ts';
 import { formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
 import { searchProducts } from '../lib/searchMatch.ts';
+import { cleanLabel, productLabel, sizeRank } from '../shared/productLabel.ts';
 import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 
@@ -41,6 +43,7 @@ interface ItemsPageProps {
   onClearCart: () => void;
   onOpenAddProduct: () => void;
   onOpenEditProduct: (product: Product) => void;
+  onRequestDelete: (product: Product) => void;
   onOpenCategories: () => void;
   onOpenStockManagement: (tab?: 'receive' | 'adjust' | 'history', productId?: string) => void;
   onGoToBilling: () => void;
@@ -62,6 +65,27 @@ function getToneClass(seed: string): string {
     hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   }
   return TILE_TONES[hash % TILE_TONES.length];
+}
+
+const NO_BRAND = '__none__';
+const NO_BRAND_LABEL = 'Unbranded';
+
+function compareItems(a: Product, b: Product): number {
+  return (
+    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
+    sizeRank(a.size_label) - sizeRank(b.size_label) ||
+    cleanLabel(a.size_label).localeCompare(cleanLabel(b.size_label))
+  );
+}
+
+function SizePill({ product }: { product: Product }) {
+  const size = cleanLabel(product.size_label);
+  if (!size) return null;
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-900/[0.06] text-[#334155] text-[11px] font-semibold leading-none whitespace-nowrap">
+      {size}
+    </span>
+  );
 }
 
 function renderThumbnail(p: Product, size: 'sm' | 'lg') {
@@ -99,16 +123,13 @@ const ProductGridCard: React.FC<{
   inCart: number;
   onAddToBill: () => void;
   onEdit: () => void;
+  onDelete: () => void;
   onStockHistory: () => void;
-}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onStockHistory }) => {
+}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory }) => {
   const { expanded, togglePin, bindHover } = useDwellExpand(1200);
   const isOut = p.current_qty <= 0;
   const isLow = !isOut && p.current_qty <= p.low_stock_threshold;
-  const unitMargin = p.selling_price_paisa - p.purchase_cost_paisa;
-  const marginPct =
-    p.selling_price_paisa > 0
-      ? Math.round((unitMargin / p.selling_price_paisa) * 100)
-      : 0;
+  const brand = cleanLabel(p.brand);
 
   return (
     <div
@@ -129,22 +150,32 @@ const ProductGridCard: React.FC<{
         className="text-left flex-1 flex flex-col active:scale-[0.985] transition-transform cursor-pointer"
       >
         <div className="flex items-start justify-between gap-2 mb-3 pr-14">
-          {renderThumbnail(p, 'lg')}
-          {inCart > 0 && (
-            <span className="font-mono text-[11px] font-semibold text-white bg-[#0D6E6E] px-2 py-0.5 rounded-lg shadow-xs">
-              ×{formatQty(inCart)}
-            </span>
-          )}
+          <div className="relative">
+            {renderThumbnail(p, 'lg')}
+            {inCart > 0 && (
+              <span className="absolute -bottom-1.5 -right-2 font-mono text-[11px] font-semibold text-white bg-[#0D6E6E] px-1.5 py-0.5 rounded-lg shadow-xs ring-2 ring-white">
+                ×{formatQty(inCart)}
+              </span>
+            )}
+          </div>
         </div>
 
+        {brand && (
+          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0D6E6E] truncate">
+            {brand}
+          </div>
+        )}
         <h3 className="text-[14px] font-semibold text-[#0B1220] line-clamp-2 leading-snug">
           {p.name}
         </h3>
-        <div className="mt-1 text-[12px] text-[#526075] truncate">
-          {categoryName || 'Uncategorized'} · {p.sku}
+        <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[12px] text-[#526075]">
+          <SizePill product={p} />
+          <span className="truncate">
+            {categoryName || 'Uncategorized'} · {p.sku}
+          </span>
         </div>
 
-        <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-baseline justify-between gap-2">
+        <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           <span className="font-mono text-[15px] font-bold text-[#0B1220]">
             {formatPkr(p.selling_price_paisa)}
           </span>
@@ -173,7 +204,7 @@ const ProductGridCard: React.FC<{
           >
             <AlertTriangle className="w-3 h-3 shrink-0" />
             <span>
-              {p.is_active === 0 ? 'Inactive' : isOut ? 'Out of stock' : 'Low stock'}
+              {p.is_active === 0 ? 'Archived' : isOut ? 'Out of stock' : 'Low stock'}
             </span>
           </div>
         )}
@@ -187,7 +218,7 @@ const ProductGridCard: React.FC<{
             e.stopPropagation();
             togglePin();
           }}
-          aria-label={`More details for ${p.name}`}
+          aria-label={`More details for ${productLabel(p)}`}
           title={expanded ? 'Collapse details' : 'Expand details'}
           className={`min-w-[28px] min-h-[28px] rounded-lg border text-slate-500 flex items-center justify-center transition-all cursor-pointer shadow-xs ${
             expanded
@@ -207,9 +238,9 @@ const ProductGridCard: React.FC<{
             e.stopPropagation();
             onEdit();
           }}
-          aria-label={`Edit ${p.name}`}
+          aria-label={`Edit ${productLabel(p)}`}
           title="Edit product"
-          className="min-w-[28px] min-h-[28px] rounded-lg bg-white/95 border border-slate-200/90 text-slate-500 hover:text-[#0B1220] hover:bg-slate-50 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
+          className="min-w-[28px] min-h-[28px] rounded-lg bg-white/95 border border-slate-200/90 text-slate-500 hover:text-[#0B1220] hover:bg-slate-50 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer shadow-xs"
         >
           <Edit3 className="w-3.5 h-3.5" />
         </button>
@@ -223,31 +254,19 @@ const ProductGridCard: React.FC<{
           )}
           <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 bg-[#F5F7FA] rounded-xl p-2.5">
             <div>
-              <span className="text-[#526075] block text-[10.5px]">Cost Price</span>
-              <span className="font-mono font-semibold text-[#0B1220]">
-                {formatPkr(p.purchase_cost_paisa)}
-              </span>
-            </div>
-            <div>
-              <span className="text-[#526075] block text-[10.5px]">Margin</span>
-              <span className="font-mono font-semibold text-emerald-700">
-                {formatPkr(unitMargin)} ({marginPct}%)
-              </span>
-            </div>
-            <div>
-              <span className="text-[#526075] block text-[10.5px]">Low Alert</span>
+              <span className="text-[#526075] block text-[11px]">Low Alert</span>
               <span className="font-mono text-[#0B1220]">
                 ≤ {formatQty(p.low_stock_threshold)} {p.unit}
               </span>
             </div>
             <div>
-              <span className="text-[#526075] block text-[10.5px]">Barcode</span>
+              <span className="text-[#526075] block text-[11px]">Barcode</span>
               <span className="font-mono text-[#0B1220] truncate block">
                 {p.barcode || '—'}
               </span>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-1.5 pt-0.5">
+          <div className="grid grid-cols-2 gap-1.5 pt-0.5">
             <button
               type="button"
               onClick={onStockHistory}
@@ -264,6 +283,14 @@ const ProductGridCard: React.FC<{
               <Edit3 className="w-3 h-3" />
               <span>Edit</span>
             </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="col-span-2 min-h-[30px] px-2 rounded-lg border border-red-200 bg-white text-[11px] font-medium text-red-700 hover:bg-red-50 flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Trash2 className="w-3 h-3" />
+              <span>Delete</span>
+            </button>
           </div>
         </div>
       </ExpandableDrawer>
@@ -277,16 +304,14 @@ const ProductListRow: React.FC<{
   inCart: number;
   onAddToBill: () => void;
   onEdit: () => void;
+  onDelete: () => void;
   onStockHistory: () => void;
-}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onStockHistory }) => {
+  showBrand: boolean;
+}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory, showBrand }) => {
   const { expanded, togglePin, bindHover } = useDwellExpand(1200);
   const isOut = p.current_qty <= 0;
   const isLow = !isOut && p.current_qty <= p.low_stock_threshold;
-  const unitMargin = p.selling_price_paisa - p.purchase_cost_paisa;
-  const marginPct =
-    p.selling_price_paisa > 0
-      ? Math.round((unitMargin / p.selling_price_paisa) * 100)
-      : 0;
+  const brand = cleanLabel(p.brand);
 
   return (
     <div
@@ -303,10 +328,16 @@ const ProductListRow: React.FC<{
         >
           {renderThumbnail(p, 'sm')}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {brand && showBrand && (
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0D6E6E] shrink-0">
+                  {brand}
+                </span>
+              )}
               <span className="text-[14px] font-semibold text-[#0B1220] truncate">
                 {p.name}
               </span>
+              <SizePill product={p} />
               {inCart > 0 && (
                 <span className="text-[11px] font-mono font-semibold text-[#0D6E6E] shrink-0">
                   ×{formatQty(inCart)} in bill
@@ -315,7 +346,8 @@ const ProductListRow: React.FC<{
             </div>
             <div className="text-[12px] text-[#526075] truncate mt-0.5">
               {categoryName || 'Uncategorized'} · {p.sku}
-              {isOut && ' · Out of stock'}
+              {p.is_active === 0 && ' · Archived'}
+              {isOut && p.is_active === 1 && ' · Out of stock'}
               {isLow && ' · Low stock'}
             </div>
           </div>
@@ -342,7 +374,7 @@ const ProductListRow: React.FC<{
           <button
             type="button"
             onClick={togglePin}
-            aria-label={`More details for ${p.name}`}
+            aria-label={`More details for ${productLabel(p)}`}
             title={expanded ? 'Collapse details' : 'Expand details'}
             className={`min-w-[34px] min-h-[34px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
               expanded
@@ -359,7 +391,7 @@ const ProductListRow: React.FC<{
           <button
             type="button"
             onClick={onEdit}
-            aria-label={`Edit ${p.name}`}
+            aria-label={`Edit ${productLabel(p)}`}
             className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-xl border border-slate-200/90 text-slate-500 hover:text-[#0B1220] hover:bg-slate-100 cursor-pointer"
           >
             <Edit3 className="w-4 h-4" />
@@ -370,19 +402,7 @@ const ProductListRow: React.FC<{
       <ExpandableDrawer expanded={expanded}>
         <div className="mt-3 pt-2.5 border-t border-slate-100 bg-[#F5F7FA] rounded-xl p-3 space-y-2 text-xs">
           {p.description && <p className="text-[#334155]">{p.description}</p>}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div>
-              <span className="text-[#526075] block text-[11px]">Purchase Cost</span>
-              <span className="font-mono font-semibold text-[#0B1220]">
-                {formatPkr(p.purchase_cost_paisa)}
-              </span>
-            </div>
-            <div>
-              <span className="text-[#526075] block text-[11px]">Unit Margin</span>
-              <span className="font-mono font-semibold text-emerald-700">
-                {formatPkr(unitMargin)} ({marginPct}%)
-              </span>
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
               <span className="text-[#526075] block text-[11px]">Low Alert At</span>
               <span className="font-mono text-[#0B1220]">
@@ -407,6 +427,14 @@ const ProductListRow: React.FC<{
               <History className="w-3.5 h-3.5" />
               <span>Stock Ledger</span>
             </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="min-h-[30px] px-3 rounded-lg border border-red-200 bg-white text-xs font-medium text-red-700 hover:bg-red-50 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete</span>
+            </button>
           </div>
         </div>
       </ExpandableDrawer>
@@ -425,6 +453,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
   onClearCart,
   onOpenAddProduct,
   onOpenEditProduct,
+  onRequestDelete,
   onOpenCategories,
   onOpenStockManagement,
   onGoToBilling,
@@ -433,6 +462,8 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
   const [searchPopupOpen, setSearchPopupOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedBrand, setSelectedBrand] = useState<string>('all');
+  const [groupByBrand, setGroupByBrand] = useState(true);
   const [stockFilter, setStockFilter] = useState<StockFilter>('all');
   const [showInactive, setShowInactive] = useState(false);
   const [displayMode, setDisplayMode] = useState<InventoryDisplayMode>(
@@ -462,6 +493,16 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
     return searchProducts(products, search, categories, showInactive);
   }, [products, search, categories, showInactive]);
 
+  const brands = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const p of products) {
+      const b = cleanLabel(p.brand);
+      if (b && !seen.has(b.toLowerCase())) seen.set(b.toLowerCase(), b);
+    }
+    return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+  }, [products]);
+  const hasUnbranded = useMemo(() => products.some((p) => !cleanLabel(p.brand)), [products]);
+
   const filteredProducts = useMemo(() => {
     if (search.trim()) {
       return liveSearchMatches.map((m) => m.product);
@@ -477,14 +518,43 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
         return false;
       }
 
+      const brand = cleanLabel(p.brand);
+      if (selectedBrand === NO_BRAND && brand) return false;
+      if (
+        selectedBrand !== 'all' &&
+        selectedBrand !== NO_BRAND &&
+        brand.toLowerCase() !== selectedBrand.toLowerCase()
+      ) {
+        return false;
+      }
+
       if (stockFilter === 'out' && p.current_qty > 0) return false;
       if (stockFilter === 'low' && (p.current_qty <= 0 || p.current_qty > p.low_stock_threshold)) {
         return false;
       }
 
       return true;
+    }).sort((a, b) => b.is_active - a.is_active || compareItems(a, b));
+  }, [products, search, liveSearchMatches, selectedCategory, selectedBrand, stockFilter, showInactive]);
+
+  // Brand sections only when browsing (a ranked search keeps its own order).
+  const groups = useMemo(() => {
+    if (!groupByBrand || search.trim()) return [{ key: 'all', title: '', items: filteredProducts }];
+    const map = new Map<string, { key: string; title: string; items: Product[] }>();
+    for (const p of filteredProducts) {
+      const brand = cleanLabel(p.brand);
+      const key = brand ? brand.toLowerCase() : NO_BRAND;
+      const entry = map.get(key) ?? { key, title: brand || NO_BRAND_LABEL, items: [] };
+      entry.items.push(p);
+      map.set(key, entry);
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.key === NO_BRAND) return 1;
+      if (b.key === NO_BRAND) return -1;
+      return a.title.localeCompare(b.title);
     });
-  }, [products, search, liveSearchMatches, selectedCategory, stockFilter, showInactive]);
+  }, [filteredProducts, groupByBrand, search]);
+  const showGroupHeaders = groupByBrand && !search.trim() && (brands.length > 0 || groups.length > 1);
 
   const activeCount = useMemo(() => products.filter((p) => p.is_active === 1).length, [products]);
   const inactiveCount = products.length - activeCount;
@@ -501,7 +571,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
 
   const handleProductClick = (product: Product) => {
     if (product.is_active === 0) {
-      setStockWarning(`"${product.name}" is deactivated. Reactivate it in Edit Product to sell.`);
+      setStockWarning(`"${productLabel(product)}" is archived. Restore it in Edit Product to sell.`);
       return;
     }
     const err = onAddToCart(product);
@@ -518,8 +588,8 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
       <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
         {/* Unified Frosted Sticky Toolbar */}
         <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div ref={searchBoxRef} className="relative flex-1 min-w-[200px] max-w-lg">
+          <div className="flex flex-nowrap items-center justify-between gap-2">
+            <div ref={searchBoxRef} className="relative flex-1 min-w-0 max-w-lg">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
@@ -540,7 +610,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                     handleProductClick(liveSearchMatches[0].product);
                   }
                 }}
-                placeholder="Search items as you type (e.g. paratha, SKU, barcode)..."
+                placeholder="Search items as you type (name, brand, size, SKU, barcode)..."
                 aria-label="Search inventory"
                 className="w-full min-h-[40px] pl-9 pr-8 text-[14px] rounded-xl border border-slate-300/80 bg-[#F5F7FA] text-[#0B1220] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all"
               />
@@ -583,7 +653,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
                                   <span className="text-[13.5px] font-semibold text-[#0B1220] truncate">
-                                    {p.name}
+                                    {productLabel(p)}
                                   </span>
                                   {inCart > 0 && (
                                     <span className="font-mono text-[11px] font-semibold text-[#0D6E6E] shrink-0">
@@ -608,7 +678,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                                 setSearchPopupOpen(false);
                                 onOpenEditProduct(p);
                               }}
-                              aria-label={`Edit ${p.name}`}
+                              aria-label={`Edit ${productLabel(p)}`}
                               title="Edit product"
                               className="min-w-[30px] min-h-[30px] rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-[#0B1220] flex items-center justify-center shrink-0 cursor-pointer"
                             >
@@ -623,10 +693,12 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex items-center gap-2 ml-auto shrink-0">
               <button
                 type="button"
                 onClick={() => onOpenStockManagement('receive')}
+                aria-label="Stock"
+                title="Stock"
                 className="min-h-[40px] px-3 rounded-xl border border-slate-900/[0.1] bg-white text-xs sm:text-[13px] font-medium text-[#334155] hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <ArrowDownUp className="w-3.5 h-3.5 shrink-0 text-[#526075]" />
@@ -635,6 +707,8 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenCategories}
+                aria-label="Categories"
+                title="Categories"
                 className="min-h-[40px] px-3 rounded-xl border border-slate-900/[0.1] bg-white text-xs sm:text-[13px] font-medium text-[#334155] hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <FolderOpen className="w-3.5 h-3.5 shrink-0 text-[#526075]" />
@@ -643,17 +717,34 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddProduct}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#0D6E6E] text-white text-xs sm:text-[13px] font-semibold hover:bg-[#0A5A5A] active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap shadow-[0_1px_4px_rgba(13,110,110,0.3)] cursor-pointer"
+                aria-label="Add Item"
+                className="min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-[#0D6E6E] text-white text-xs sm:text-[13px] font-semibold hover:bg-[#0A5A5A] active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap shadow-[0_1px_4px_rgba(13,110,110,0.3)] cursor-pointer"
               >
                 <Plus className="w-4 h-4 shrink-0" />
-                <span>Add Item</span>
+                <span className="hidden sm:inline">Add Item</span>
               </button>
             </div>
           </div>
 
           {/* Filters & Display Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto md:flex-wrap md:overflow-visible [scrollbar-width:none] [&>*]:shrink-0">
+              {brands.length > 0 && (
+                <select
+                  value={selectedBrand}
+                  onChange={(e) => setSelectedBrand(e.target.value)}
+                  aria-label="Filter by brand"
+                  className="min-h-[34px] px-2.5 text-xs font-medium border border-slate-900/[0.1] rounded-lg bg-white text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#0D6E6E]/25"
+                >
+                  <option value="all">All Brands</option>
+                  {brands.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                  {hasUnbranded && <option value={NO_BRAND}>{NO_BRAND_LABEL}</option>}
+                </select>
+              )}
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
@@ -676,7 +767,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                   [
                     { id: 'all', label: 'All' },
                     { id: 'low', label: 'Low Stock' },
-                    { id: 'out', label: 'Out' },
+                    { id: 'out', label: 'Out of Stock' },
                   ] as const
                 ).map((f) => (
                   <button
@@ -693,6 +784,22 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                   </button>
                 ))}
               </div>
+
+              {brands.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setGroupByBrand((v) => !v)}
+                  aria-pressed={groupByBrand}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors flex items-center gap-1.5 ${
+                    groupByBrand
+                      ? 'bg-[#0D6E6E]/[0.08] border border-[#0D6E6E]/30 text-[#0A5A5A]'
+                      : 'bg-white border border-slate-900/[0.1] text-[#526075] hover:bg-slate-50'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Group by Brand</span>
+                </button>
+              )}
 
               {inactiveCount > 0 && (
                 <button
@@ -793,6 +900,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                 onClick={() => {
                   setSearch('');
                   setSelectedCategory('all');
+                  setSelectedBrand('all');
                   setStockFilter('all');
                 }}
                 className="mt-3 text-xs font-semibold text-[#0D6E6E] hover:underline cursor-pointer"
@@ -800,32 +908,52 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                 Reset filters
               </button>
             </div>
-          ) : displayMode === 'grid' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 items-start">
-              {filteredProducts.map((p) => (
-                <ProductGridCard
-                  key={p.id}
-                  product={p}
-                  categoryName={p.category_id ? catMap.get(p.category_id) : undefined}
-                  inCart={cartQtyMap.get(p.id) ?? 0}
-                  onAddToBill={() => handleProductClick(p)}
-                  onEdit={() => onOpenEditProduct(p)}
-                  onStockHistory={() => onOpenStockManagement('history', p.id)}
-                />
-              ))}
-            </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] overflow-hidden divide-y divide-slate-100">
-              {filteredProducts.map((p) => (
-                <ProductListRow
-                  key={p.id}
-                  product={p}
-                  categoryName={p.category_id ? catMap.get(p.category_id) : undefined}
-                  inCart={cartQtyMap.get(p.id) ?? 0}
-                  onAddToBill={() => handleProductClick(p)}
-                  onEdit={() => onOpenEditProduct(p)}
-                  onStockHistory={() => onOpenStockManagement('history', p.id)}
-                />
+            <div className="space-y-7">
+              {groups.map((group) => (
+                <section key={group.key} aria-label={group.title || 'Items'}>
+                  {showGroupHeaders && (
+                    <div className="flex items-center gap-3 mb-3">
+                      <h2 className="font-display text-[13.5px] font-bold text-[#0B1220]">{group.title}</h2>
+                      <span className="text-[11px] font-mono text-[#526075] bg-[#EDF1F6] px-2 py-0.5 rounded-full">
+                        {group.items.length}
+                      </span>
+                      <div className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
+                    </div>
+                  )}
+                  {displayMode === 'grid' ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 items-start">
+                      {group.items.map((p) => (
+                        <ProductGridCard
+                          key={p.id}
+                          product={p}
+                          categoryName={p.category_id ? catMap.get(p.category_id) : undefined}
+                          inCart={cartQtyMap.get(p.id) ?? 0}
+                          onAddToBill={() => handleProductClick(p)}
+                          onEdit={() => onOpenEditProduct(p)}
+                          onDelete={() => onRequestDelete(p)}
+                          onStockHistory={() => onOpenStockManagement('history', p.id)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bg-white rounded-2xl border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] overflow-hidden divide-y divide-slate-100">
+                      {group.items.map((p) => (
+                        <ProductListRow
+                          key={p.id}
+                          product={p}
+                          categoryName={p.category_id ? catMap.get(p.category_id) : undefined}
+                          inCart={cartQtyMap.get(p.id) ?? 0}
+                          onAddToBill={() => handleProductClick(p)}
+                          onEdit={() => onOpenEditProduct(p)}
+                          onDelete={() => onRequestDelete(p)}
+                          onStockHistory={() => onOpenStockManagement('history', p.id)}
+                          showBrand={!showGroupHeaders}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
               ))}
             </div>
           )}

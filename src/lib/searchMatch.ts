@@ -67,7 +67,8 @@ export function scoreProductMatch(
   const qNorm = normalizeText(rawQuery);
   if (!qNorm) return 1;
 
-  const nameNorm = normalizeText(product.name);
+  // Brand and size are part of what people type ("nuggets large", "kn"), so match against the full label.
+  const nameNorm = normalizeText(`${product.brand ?? ''} ${product.name} ${product.size_label ?? ''}`);
   const skuNorm = normalizeText(product.sku);
   const barcodeNorm = normalizeText(product.barcode ?? '');
   const catNorm = normalizeText(categoryName);

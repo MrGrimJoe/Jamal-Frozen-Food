@@ -23,6 +23,7 @@ import {
 import {
   adjustStock,
   completeBill,
+  deleteProduct,
   getAnalytics,
   getFullHistoryExportPayload,
   getSettings,
@@ -250,6 +251,14 @@ export function createApiApp(db: Database.Database) {
       res.json({ product });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid product' });
+    }
+  });
+
+  app.delete('/api/products/:id', authMiddleware, (req, res) => {
+    try {
+      res.json(deleteProduct(db, String(req.params.id || '')));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to delete product' });
     }
   });
 

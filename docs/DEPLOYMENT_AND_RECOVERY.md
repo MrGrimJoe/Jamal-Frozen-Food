@@ -25,7 +25,10 @@ Never place Cloudflare or Backblaze secrets in frontend code or `VITE_*` variabl
 1. **Automated & Manual Backups**: Backups serialize all business tables (`business_settings`, `categories`, `products`, `bills`, `bill_items`, `stock_receipts`, `stock_receipt_items`, `stock_movements`, `void_records`, `synchronization_records`, `audit_logs`), compute a SHA-256 plaintext digest, encrypt with AES-256-GCM, upload to Backblaze B2 (when configured), and immediately download & decrypt-verify the uploaded archive before marking the backup `verified`.
 2. **Testing Recoverability**: In **Settings → Infrastructure & Backups**, upload or select a `.jffbackup` file and click **Verify Archive** to validate the AES-GCM auth tag, SHA-256 digest, and table counts without overwriting live data.
 3. **Restoring After Data Loss**:
-   - Provision a fresh server / D1 database and apply `migrations/0001_initial.sql`.
+   - Provision a fresh server / D1 database and apply every file in `migrations/` in order (`0001_initial.sql`, `0002_brands_and_sizes.sql`, ...). The Express server does this automatically on start; for D1 use `wrangler d1 migrations apply`.
    - Set the original `BACKUP_ENCRYPTION_KEY`.
    - Log in as owner (or set `OWNER_PASSWORD` in server secrets), open **Settings → Infrastructure & Backups**, select the verified `.jffbackup` archive downloaded from Backblaze B2, and run **Restore Archive** (or `POST /api/backups/restore`).
    - All business tables are restored atomically inside a single database transaction, and connected client devices automatically refresh their IndexedDB snapshot on next sync.
+
+## 5. Local Data Files
+The SQLite database lives in `data/` (`jamal-frozen-food.db` plus `-wal` / `-shm` files). It is runtime data, not source code, so `data/` is listed in `.gitignore`. If these files were committed earlier, stop tracking them without deleting your local copy: `git rm -r --cached data`.

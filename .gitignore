@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Local runtime database and uploads
+data/
+dev-dist/

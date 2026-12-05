@@ -12,6 +12,7 @@ import type {
   SyncConflict,
   SyncQueueItem,
 } from '../shared/types.ts';
+import { productLabel } from '../shared/productLabel.ts';
 
 const DB_NAME = 'jamal_frozen_food_v1';
 const DB_VERSION = 1;
@@ -210,7 +211,9 @@ export async function getAllLocalData() {
   return {
     settings: settings ?? DEFAULT_SETTINGS,
     categories: categories.sort((a, b) => b.is_active - a.is_active || a.name.localeCompare(b.name)),
-    products: products.sort((a, b) => b.is_active - a.is_active || a.name.localeCompare(b.name)),
+    products: products
+      .map((p) => ({ ...p, brand: p.brand ?? '', size_label: p.size_label ?? '' }))
+      .sort((a, b) => b.is_active - a.is_active || a.name.localeCompare(b.name)),
     bills: bills
       .map((b) => ({ ...b, pending_sync: pendingClientTxIds.has(b.client_tx_id) }))
       .sort((a, b) => b.created_at.localeCompare(a.created_at)),
@@ -375,7 +378,7 @@ export async function localUpsertProduct(
       reason: 'Opening stock',
       device_id: deviceId,
       created_at: now,
-      product_name: product.name,
+      product_name: productLabel(product),
       unit: product.unit,
     } satisfies StockMovement);
   }
@@ -398,6 +401,59 @@ export async function localUpsertProduct(
 
   await txDone(tx);
   return product;
+}
+
+/**
+ * Delete an item locally and queue the delete for the server. Items already on a bill or stock
+ * receipt are archived instead (same rule as the server) so receipts and reports stay intact.
+ * The server decides authoritatively; the next sync pull corrects the local copy if they differ.
+ */
+export async function localDeleteProduct(productId: string): Promise<'deleted' | 'archived'> {
+  const db = await openLocalDb();
+  const deviceId = await getDeviceId();
+  const now = new Date().toISOString();
+  const tx = db.transaction(['products', 'bills', 'stock_receipts', 'stock_movements', 'sync_queue'], 'readwrite');
+  const prodStore = tx.objectStore('products');
+  const product = (await reqToPromise(prodStore.get(productId))) as Product | undefined;
+  if (!product) {
+    await txDone(tx);
+    return 'deleted';
+  }
+
+  const [bills, receipts] = await Promise.all([
+    reqToPromise(tx.objectStore('bills').getAll()) as Promise<BillWithItems[]>,
+    reqToPromise(tx.objectStore('stock_receipts').getAll()) as Promise<StockReceiptWithItems[]>,
+  ]);
+  const used =
+    bills.some((b) => b.items?.some((i) => i.product_id === productId)) ||
+    receipts.some((r) => r.items?.some((i) => i.product_id === productId));
+
+  let outcome: 'deleted' | 'archived';
+  if (used) {
+    prodStore.put({ ...product, is_active: 0, version: product.version + 1, updated_at: now });
+    outcome = 'archived';
+  } else {
+    prodStore.delete(productId);
+    const movStore = tx.objectStore('stock_movements');
+    const moves = (await reqToPromise(movStore.index('by_product_id').getAllKeys(productId))) as IDBValidKey[];
+    for (const key of moves) movStore.delete(key);
+    outcome = 'deleted';
+  }
+
+  const clientTxId = crypto.randomUUID();
+  tx.objectStore('sync_queue').put({
+    id: clientTxId,
+    client_tx_id: clientTxId,
+    device_id: deviceId,
+    operation_type: 'DELETE_PRODUCT',
+    payload: { id: productId },
+    created_at: now,
+    attempts: 0,
+    last_error: null,
+  } satisfies SyncQueueItem);
+
+  await txDone(tx);
+  return outcome;
 }
 
 export async function localCompleteBillAtomic(params: {
@@ -449,7 +505,7 @@ export async function localCompleteBillAtomic(params: {
       id: billItemId,
       bill_id: billId,
       product_id: prod.id,
-      product_name_snapshot: prod.name,
+      product_name_snapshot: productLabel(prod),
       unit_snapshot: prod.unit,
       qty,
       unit_price_paisa: unitPricePaisa,
@@ -476,7 +532,7 @@ export async function localCompleteBillAtomic(params: {
       reason: `Sale ${receiptNumber}`,
       device_id: deviceId,
       created_at: now,
-      product_name: prod.name,
+      product_name: productLabel(prod),
       unit: prod.unit,
     } satisfies StockMovement);
   }
@@ -671,7 +727,7 @@ export async function localReceiveStockAtomic(params: {
         qty,
         unit_cost_paisa: params.unitCostPaisa,
         line_cost_paisa: lineCostPaisa,
-        product_name: prod.name,
+        product_name: productLabel(prod),
         unit: prod.unit,
       },
     ],
@@ -689,7 +745,7 @@ export async function localReceiveStockAtomic(params: {
     reason: `Incoming stock${params.supplierName.trim() ? ` from ${params.supplierName.trim()}` : ''} (${receiptRef})`,
     device_id: deviceId,
     created_at: params.receivedAt,
-    product_name: prod.name,
+    product_name: productLabel(prod),
     unit: prod.unit,
   } satisfies StockMovement);
 
@@ -757,7 +813,7 @@ export async function localAdjustStockAtomic(params: {
     reason: cleanReason,
     device_id: deviceId,
     created_at: now,
-    product_name: prod.name,
+    product_name: productLabel(prod),
     unit: prod.unit,
   };
 

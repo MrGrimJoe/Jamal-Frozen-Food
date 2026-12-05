@@ -38,6 +38,7 @@ import {
 import { matchesTextQuery, searchProducts } from '../lib/searchMatch.ts';
 import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
+import { productLabel } from '../shared/productLabel.ts';
 import { ReceiptView } from './ReceiptView.tsx';
 
 interface BillingPageProps {
@@ -66,7 +67,6 @@ const ExpandableCartRow: React.FC<{
 }> = ({ item, onUpdateQty, onRemove }) => {
   const { expanded, pinned, togglePin, bindHover } = useDwellExpand(1200);
   const lineTotal = Math.round(item.unitPricePaisa * item.qty);
-  const lineProfit = Math.round((item.unitPricePaisa - item.unitCostPaisa) * item.qty);
   const remainingAfter = Math.round((item.availableQty - item.qty) * 1000) / 1000;
 
   return (
@@ -140,7 +140,7 @@ const ExpandableCartRow: React.FC<{
       </div>
 
       <ExpandableDrawer expanded={expanded}>
-        <div className="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-[#F8FAFC] rounded-xl p-2.5">
+        <div className="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px] bg-[#F8FAFC] rounded-xl p-2.5">
           <div>
             <span className="text-[#526075] block">SKU</span>
             <span className="font-mono font-semibold text-[#0B1220]">{item.sku}</span>
@@ -161,14 +161,8 @@ const ExpandableCartRow: React.FC<{
               {formatQty(remainingAfter)} {item.unit}
             </span>
           </div>
-          <div>
-            <span className="text-[#526075] block">Est. Line Margin</span>
-            <span className="font-mono font-semibold text-emerald-700">
-              {formatPkr(lineProfit)}
-            </span>
-          </div>
           {pinned && (
-            <div className="col-span-2 sm:col-span-4 text-[10.5px] text-[#526075]">
+            <div className="col-span-3 text-[11px] text-[#526075]">
               Click item name again to collapse.
             </div>
           )}
@@ -253,6 +247,7 @@ const ExpandableBillHistoryRow: React.FC<{
               onOpenReceipt();
             }}
             title="Open & Print Receipt"
+            aria-label="Open and print receipt"
             className="min-h-[32px] px-2.5 rounded-lg border border-slate-900/[0.1] bg-white text-xs font-medium text-[#334155] hover:bg-slate-50 inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <Eye className="w-3.5 h-3.5" />
@@ -602,7 +597,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                     handleQuickAdd(searchResults[0]);
                   }
                 }}
-                placeholder="Search product by name, SKU, or barcode to add..."
+                placeholder="Search by name, brand, size, SKU or barcode to add..."
                 aria-label="Quick add product to bill"
                 className="w-full min-h-[44px] pl-10 pr-4 text-[14px] border border-slate-900/[0.1] rounded-xl bg-white text-[#0B1220] placeholder:text-slate-400 shadow-[0_1px_2px_rgba(11,18,32,0.03)] focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all"
               />
@@ -622,7 +617,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                       >
                         <div className="min-w-0">
                           <div className="text-[14px] font-semibold text-[#0B1220] truncate">
-                            {p.name}
+                            {productLabel(p)}
                           </div>
                           <div className="text-xs text-[#526075] font-mono mt-0.5">
                             {p.sku} · Stock: {formatQty(p.current_qty)} {p.unit}

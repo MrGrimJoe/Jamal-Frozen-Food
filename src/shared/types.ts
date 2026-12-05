@@ -28,6 +28,8 @@ export interface Product {
   sku: string;
   barcode: string | null;
   category_id: string | null;
+  brand: string;
+  size_label: string;
   description: string;
   image_url: string;
   display_mode: ProductDisplayMode;
@@ -145,6 +147,7 @@ export interface StockMovement {
 export type SyncOperationType =
   | 'UPSERT_CATEGORY'
   | 'UPSERT_PRODUCT'
+  | 'DELETE_PRODUCT'
   | 'COMPLETE_BILL'
   | 'VOID_BILL'
   | 'RECEIVE_STOCK'

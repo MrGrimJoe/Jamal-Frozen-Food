@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
-import { History, Image as ImageIcon, Plus, Power, Snowflake, X } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { History, Image as ImageIcon, Plus, Power, Snowflake, Trash2, X } from 'lucide-react';
 import type { Category, Product, ProductDisplayMode } from '../shared/types.ts';
 import { paisaToPkr, pkrToPaisa } from '../lib/currency.ts';
+import { DEFAULT_SIZE_OPTIONS, cleanLabel, productLabel } from '../shared/productLabel.ts';
 
 interface ProductModalProps {
   product: Product | null;
+  /** Full catalogue, used for brand suggestions, size chips and duplicate checks. */
+  products: Product[];
   categories: Category[];
   defaultLowStockThreshold: number;
   authToken: string | null;
@@ -15,6 +18,7 @@ interface ProductModalProps {
   ) => Promise<void>;
   onCreateCategoryInline: (name: string) => Promise<Category>;
   onViewStockHistory?: (productId: string) => void;
+  onRequestDelete?: (product: Product) => void;
 }
 
 const STANDARD_UNITS = ['pcs', 'packets', 'boxes', 'kg', 'g'];
@@ -61,6 +65,7 @@ function resizeImageToDataUrl(file: File): Promise<string> {
 
 export const ProductModal: React.FC<ProductModalProps> = ({
   product,
+  products,
   categories,
   defaultLowStockThreshold,
   authToken,
@@ -69,8 +74,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onSaveProduct,
   onCreateCategoryInline,
   onViewStockHistory,
+  onRequestDelete,
 }) => {
   const isEditing = Boolean(product);
+  const submitMode = useRef<'close' | 'another'>('close');
+  const [notice, setNotice] = useState<string | null>(null);
 
   const [name, setName] = useState(product?.name ?? '');
   const [sku, setSku] = useState(
@@ -78,6 +86,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   );
   const [barcode, setBarcode] = useState(product?.barcode ?? '');
   const [categoryId, setCategoryId] = useState(product?.category_id ?? '');
+  const [brand, setBrand] = useState(product?.brand ?? '');
+  const [sizeLabel, setSizeLabel] = useState(product?.size_label ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
   const [displayMode, setDisplayMode] = useState<ProductDisplayMode>(
     product?.display_mode ?? 'initials'
@@ -109,6 +119,29 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const activeCategories = categories.filter((c) => c.is_active === 1 || c.id === categoryId);
+
+  const knownBrands = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const p of products) {
+      const b = cleanLabel(p.brand);
+      if (b && !seen.has(b.toLowerCase())) seen.set(b.toLowerCase(), b);
+    }
+    return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+  }, [products]);
+
+  const sizeChips = useMemo(() => {
+    const chips: string[] = [...DEFAULT_SIZE_OPTIONS];
+    for (const p of products) {
+      const sz = cleanLabel(p.size_label);
+      if (sz && !chips.some((c) => c.toLowerCase() === sz.toLowerCase())) chips.push(sz);
+    }
+    return chips;
+  }, [products]);
+
+  const [customSizeOpen, setCustomSizeOpen] = useState(
+    Boolean(product?.size_label) &&
+      !sizeChips.some((c) => c.toLowerCase() === cleanLabel(product?.size_label).toLowerCase())
+  );
 
   const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -161,6 +194,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
 
     const finalUnit = unitSelect === 'custom' ? customUnit.trim() : unitSelect;
     if (!name.trim()) {
@@ -194,6 +228,34 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       return;
     }
 
+    const cleanBrandInput = cleanLabel(brand);
+    const finalBrand = knownBrands.find((b) => b.toLowerCase() === cleanBrandInput.toLowerCase()) ?? cleanBrandInput;
+    const finalSize = cleanLabel(sizeLabel);
+
+    const others = products.filter((p) => p.id !== product?.id);
+    if (others.some((p) => p.sku.trim().toLowerCase() === sku.trim().toLowerCase())) {
+      setError(`SKU "${sku.trim()}" is already used by another item.`);
+      return;
+    }
+    if (barcode.trim() && others.some((p) => (p.barcode ?? '').trim() === barcode.trim())) {
+      setError('That barcode is already assigned to another item.');
+      return;
+    }
+    if (
+      (finalBrand || finalSize) &&
+      others.some(
+        (p) =>
+          p.name.trim().toLowerCase() === name.trim().toLowerCase() &&
+          cleanLabel(p.brand).toLowerCase() === finalBrand.toLowerCase() &&
+          cleanLabel(p.size_label).toLowerCase() === finalSize.toLowerCase()
+      )
+    ) {
+      setError(
+        `"${productLabel({ name: name.trim(), brand: finalBrand, size_label: finalSize })}" already exists. Edit that item or choose a different size.`
+      );
+      return;
+    }
+
     setBusy(true);
     try {
       const computedInitials =
@@ -211,6 +273,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         sku: sku.trim(),
         barcode: barcode.trim() || null,
         category_id: categoryId || null,
+        brand: finalBrand,
+        size_label: finalSize,
         description: description.trim(),
         image_url: imageUrl,
         display_mode: displayMode,
@@ -223,6 +287,19 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         opening_stock_qty: isEditing ? product!.opening_stock_qty : qtyNum,
         is_active: isActive ? 1 : 0,
       });
+
+      if (!isEditing && submitMode.current === 'another') {
+        // Keep the shared details, clear what differs per size so the next size is quick to enter.
+        setNotice(`Saved "${productLabel({ name: name.trim(), brand: finalBrand, size_label: finalSize })}". Add the next size below.`);
+        setSku(`JFF-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+        setBarcode('');
+        setSizeLabel('');
+        setCustomSizeOpen(false);
+        setPurchaseCostPkr('');
+        setSellingPricePkr('');
+        setOpeningQty('0');
+        return;
+      }
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save product.');
@@ -274,6 +351,87 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   className={inputCls}
                   required
                 />
+              </div>
+
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-2xl border border-slate-900/[0.07] bg-white p-3.5">
+                <div>
+                  <label className="block text-[13px] font-medium text-[#334155] mb-1.5">Brand</label>
+                  <input
+                    type="text"
+                    list="jff-brand-suggestions"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    placeholder="e.g. K&N's, Menu, Mon Salwa"
+                    maxLength={60}
+                    className={inputCls}
+                  />
+                  <datalist id="jff-brand-suggestions">
+                    {knownBrands.map((b) => (
+                      <option key={b} value={b} />
+                    ))}
+                  </datalist>
+                  <p className="mt-1 text-[11px] text-slate-500">Leave empty for unbranded items.</p>
+                </div>
+
+                <div>
+                  <span className="block text-[13px] font-medium text-[#334155] mb-1.5">Size / Pack</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSizeLabel('');
+                        setCustomSizeOpen(false);
+                      }}
+                      className={`min-h-[32px] px-2.5 rounded-full border text-xs font-medium cursor-pointer ${
+                        !sizeLabel ? 'border-[#0D6E6E] bg-[#0D6E6E] text-white' : 'border-slate-900/[0.12] bg-white text-[#526075] hover:bg-slate-50'
+                      }`}
+                    >
+                      None
+                    </button>
+                    {sizeChips.map((chip) => {
+                      const selected = cleanLabel(sizeLabel).toLowerCase() === chip.toLowerCase();
+                      return (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => {
+                            setSizeLabel(chip);
+                            setCustomSizeOpen(false);
+                          }}
+                          className={`min-h-[32px] px-2.5 rounded-full border text-xs font-medium cursor-pointer ${
+                            selected ? 'border-[#0D6E6E] bg-[#0D6E6E] text-white' : 'border-slate-900/[0.12] bg-white text-[#334155] hover:bg-slate-50'
+                          }`}
+                        >
+                          {chip}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setCustomSizeOpen((v) => !v)}
+                      className={`min-h-[32px] px-2.5 rounded-full border border-dashed text-xs font-medium cursor-pointer flex items-center gap-1 ${
+                        customSizeOpen ? 'border-[#0D6E6E] text-[#0A5A5A] bg-[#0D6E6E]/[0.06]' : 'border-slate-400 text-[#526075] hover:bg-slate-50'
+                      }`}
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Custom</span>
+                    </button>
+                  </div>
+                  {customSizeOpen && (
+                    <input
+                      type="text"
+                      value={sizeLabel}
+                      onChange={(e) => setSizeLabel(e.target.value)}
+                      placeholder="e.g. 1.5 kg tub, Family pack, 12 pcs"
+                      maxLength={60}
+                      autoFocus
+                      className={`${inputCls} mt-2`}
+                    />
+                  )}
+                </div>
+                <p className="sm:col-span-2 text-[11px] text-slate-500 -mt-1">
+                  Each size is its own item with its own price, stock and SKU, so billing and reports stay accurate per size.
+                </p>
               </div>
 
               <div>
@@ -363,7 +521,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Pack weight, brand, or freezer aisle note"
+                  placeholder="Pack weight or freezer aisle note"
                   className={inputCls}
                 />
               </div>
@@ -568,7 +726,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
-                  <span>{isActive ? 'Deactivate Product' : 'Reactivate Product'}</span>
+                  <span>{isActive ? 'Archive Product' : 'Restore Product'}</span>
                 </button>
 
                 {onViewStockHistory && product && (
@@ -591,21 +749,56 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </div>
           )}
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[42px] px-4 rounded-xl border border-slate-900/[0.1] bg-white text-sm font-medium text-[#334155] hover:bg-slate-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="min-h-[42px] px-5 rounded-xl bg-[#0D6E6E] text-white text-sm font-semibold hover:bg-[#0A5A5A] disabled:opacity-60 active:scale-[0.985] transition-all shadow-[0_1px_4px_rgba(13,110,110,0.28)] cursor-pointer"
-            >
-              {busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Product'}
-            </button>
+          {notice && (
+            <div role="status" className="rounded-xl border border-[#0D6E6E]/20 bg-[#0D6E6E]/[0.06] px-3 py-2 text-xs text-[#0A5A5A]">
+              {notice}
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              {isEditing && product && onRequestDelete && (
+                <button
+                  type="button"
+                  onClick={() => onRequestDelete(product)}
+                  className="min-h-[42px] px-3.5 rounded-xl border border-red-200 bg-white text-sm font-medium text-red-700 hover:bg-red-50 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[42px] px-4 rounded-xl border border-slate-900/[0.1] bg-white text-sm font-medium text-[#334155] hover:bg-slate-50 cursor-pointer"
+              >
+                {notice ? 'Done' : 'Cancel'}
+              </button>
+              {!isEditing && (
+                <button
+                  type="submit"
+                  disabled={busy}
+                  onClick={() => {
+                    submitMode.current = 'another';
+                  }}
+                  className="min-h-[42px] px-4 rounded-xl border border-[#0D6E6E] bg-white text-[#0D6E6E] text-sm font-semibold hover:bg-[#0D6E6E]/[0.06] disabled:opacity-60 cursor-pointer"
+                >
+                  Save &amp; Add Another Size
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={busy}
+                onClick={() => {
+                  submitMode.current = 'close';
+                }}
+                className="min-h-[42px] px-5 rounded-xl bg-[#0D6E6E] text-white text-sm font-semibold hover:bg-[#0A5A5A] disabled:opacity-60 active:scale-[0.985] transition-all shadow-[0_1px_4px_rgba(13,110,110,0.28)] cursor-pointer"
+              >
+                {busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Product'}
+              </button>
+            </div>
           </div>
         </form>
       </div>
