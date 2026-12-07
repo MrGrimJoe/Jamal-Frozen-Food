@@ -58,6 +58,27 @@ export function getSettings(db: Database.Database): BusinessSettings {
   return db.prepare('SELECT * FROM business_settings WHERE id = 1').get() as BusinessSettings;
 }
 
+/** Turn raw SQLite constraint failures into messages a shop owner can act on. */
+export function friendlyError(err: unknown, fallback = 'Something went wrong.'): string {
+  const msg = err instanceof Error ? err.message : '';
+  if (!msg) return fallback;
+  if (/UNIQUE constraint failed: products\.sku/i.test(msg)) return 'That SKU is already used by another item.';
+  if (/UNIQUE constraint failed: products\.barcode/i.test(msg)) return 'That barcode is already assigned to another item.';
+  if (/UNIQUE constraint failed: categories\.name/i.test(msg)) return 'A category with that name already exists.';
+  if (/UNIQUE constraint failed/i.test(msg)) return 'That value already exists.';
+  if (/FOREIGN KEY constraint failed/i.test(msg)) return 'A selected item or category no longer exists. Refresh and try again.';
+  if (/CHECK constraint failed: payment_method/i.test(msg)) return 'Payment method must be cash, bank transfer or other.';
+  if (/CHECK constraint failed: discount_type/i.test(msg)) return 'Discount type must be none, fixed or percent.';
+  if (/CHECK constraint failed: receipt_paper_size/i.test(msg)) return 'Receipt paper size must be 58mm, 80mm or A4.';
+  if (/constraint failed/i.test(msg)) return 'Some of the values entered are not allowed.';
+  return msg;
+}
+
+const PAYMENT_METHODS = ['cash', 'bank_transfer', 'other'];
+const DISCOUNT_TYPES = ['none', 'fixed', 'percent'];
+const MAX_MONEY_PAISA = 100_000_000; // Rs 1,000,000 per unit is far beyond any real item
+const MAX_QTY = 1_000_000;
+
 export function updateSettings(
   db: Database.Database,
   patch: Partial<Omit<BusinessSettings, 'id' | 'updated_at'>>,
@@ -65,6 +86,20 @@ export function updateSettings(
 ): BusinessSettings {
   const current = getSettings(db);
   const now = new Date().toISOString();
+  const limit = (label: string, value: string | undefined, max: number) => {
+    if (value !== undefined && value.trim().length > max) throw new Error(`${label} must be ${max} characters or fewer.`);
+  };
+  limit('Business name', patch.business_name, 80);
+  limit('Address', patch.address, 200);
+  limit('Phone number', patch.phone, 30);
+  limit('Receipt footer', patch.receipt_footer, 200);
+  if (patch.receipt_paper_size !== undefined && !['58mm', '80mm', 'a4'].includes(patch.receipt_paper_size)) {
+    throw new Error('Receipt paper size must be 58mm, 80mm or A4.');
+  }
+  if (patch.default_low_stock_threshold !== undefined) {
+    const t = Number(patch.default_low_stock_threshold);
+    if (!Number.isFinite(t) || t < 0 || t > MAX_QTY) throw new Error('Default low-stock alert must be zero or more.');
+  }
   const next: BusinessSettings = {
     id: 1,
     business_name: (patch.business_name ?? current.business_name).trim() || 'Jamal Frozen Food',
@@ -178,7 +213,19 @@ export function upsertProduct(db: Database.Database, input: UpsertProductInput):
   const sku = input.sku.trim();
   const unit = input.unit.trim() || 'pcs';
   if (!name) throw new Error('Product name is required.');
+  if (name.length > 120) throw new Error('Product name must be 120 characters or fewer.');
   if (!sku) throw new Error('Product SKU is required.');
+  if (sku.length > 40) throw new Error('SKU must be 40 characters or fewer.');
+  if (unit.length > 20) throw new Error('Unit must be 20 characters or fewer.');
+  if (typeof input.current_qty !== 'number' || !Number.isFinite(input.current_qty) || input.current_qty < 0 || input.current_qty > MAX_QTY) {
+    throw new Error('Opening stock must be zero or more.');
+  }
+  if (typeof input.low_stock_threshold !== 'number' || !Number.isFinite(input.low_stock_threshold) || input.low_stock_threshold < 0 || input.low_stock_threshold > MAX_QTY) {
+    throw new Error('Low-stock alert must be zero or more.');
+  }
+  if (input.purchase_cost_paisa > MAX_MONEY_PAISA || input.selling_price_paisa > MAX_MONEY_PAISA) {
+    throw new Error('Price is higher than the allowed maximum.');
+  }
   if (input.purchase_cost_paisa < 0 || !Number.isInteger(input.purchase_cost_paisa)) {
     throw new Error('Purchase cost must be a non-negative integer in paisa.');
   }
@@ -400,6 +447,13 @@ export function completeBill(
     };
   }
 
+  if (!PAYMENT_METHODS.includes(input.payment_method)) {
+    throw new Error('Payment method must be cash, bank transfer or other.');
+  }
+  if (input.discount_type !== undefined && !DISCOUNT_TYPES.includes(input.discount_type)) {
+    throw new Error('Discount type must be none, fixed or percent.');
+  }
+
   const settings = getSettings(db);
   const now = input.created_at || new Date().toISOString();
   const billId = input.id?.trim() || crypto.randomUUID();
@@ -414,6 +468,8 @@ export function completeBill(
 
     let subtotalPaisa = 0;
     const preparedItems: BillItem[] = [];
+    // Stock is deducted after this loop, so lines for the same product must be counted together.
+    const reservedQty = new Map<string, number>();
 
     for (const line of input.items) {
       const qty = roundQty(Number(line.qty));
@@ -426,7 +482,9 @@ export function completeBill(
         throw new Error(`Product ${line.product_id} not found.`);
       }
 
-      const newQty = roundQty(product.current_qty - qty);
+      const alreadyInBill = reservedQty.get(product.id) ?? 0;
+      reservedQty.set(product.id, roundQty(alreadyInBill + qty));
+      const newQty = roundQty(product.current_qty - alreadyInBill - qty);
       if (newQty < 0 && !settings.allow_oversell) {
         if (input.allow_offline_oversell) {
           conflicts.push(
@@ -434,7 +492,7 @@ export function completeBill(
           );
         } else {
           throw new Error(
-            `Insufficient stock for ${product.name}: requested ${qty} ${product.unit}, available ${product.current_qty} ${product.unit}.`
+            `Insufficient stock for ${product.name}: requested ${roundQty(alreadyInBill + qty)} ${product.unit}, available ${product.current_qty} ${product.unit}.`
           );
         }
       }
@@ -1011,7 +1069,7 @@ export function processSyncBatch(
         conflict_details: conflictDetails || undefined,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unknown sync error';
+      const msg = friendlyError(err, 'Unknown sync error');
       db.prepare(
         `INSERT INTO synchronization_records (
           id, client_tx_id, device_id, operation_type, status, payload_hash, conflict_detected, conflict_details, processed_at

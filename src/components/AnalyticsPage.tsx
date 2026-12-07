@@ -273,7 +273,7 @@ const MetricBarChart: React.FC<{
                   y={y + 3.5}
                   textAnchor="end"
                   fill="#64748B"
-                  fontSize="10"
+                  fontSize="11"
                   fontFamily="var(--font-mono)"
                 >
                   {formatCompactPkr(val)}
@@ -324,7 +324,7 @@ const MetricBarChart: React.FC<{
                     textAnchor="middle"
                     fill={isActive ? '#0B1220' : '#64748B'}
                     fontWeight={isActive ? '600' : '400'}
-                    fontSize="10"
+                    fontSize="11"
                     fontFamily="var(--font-mono)"
                   >
                     {pt.date.slice(5)}
@@ -484,7 +484,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   return (
     <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
       {/* Frosted Header & Date Filter Bar */}
-      <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3.5 space-y-3">
+      <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-[max(1.5rem,calc((100%_-_72rem)/2_+_1.5rem))] py-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-lg font-bold text-[#0B1220]">Analytics</h1>

@@ -1,5 +1,5 @@
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
-import { formatDateTime, formatPkr, formatQty } from './currency.ts';
+import { formatAmount, formatDateTime, formatPkr, formatQty } from './currency.ts';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -40,8 +40,8 @@ export function buildPrintableReceiptHtml(
       <tr>
         <td class="item-name">${escapeHtml(item.product_name_snapshot)}</td>
         <td class="num">${escapeHtml(formatQty(item.qty))} ${escapeHtml(item.unit_snapshot)}</td>
-        <td class="num">${(item.unit_price_paisa / 100).toFixed(0)}</td>
-        <td class="num bold">${(item.line_total_paisa / 100).toFixed(0)}</td>
+        <td class="num">${formatAmount(item.unit_price_paisa)}</td>
+        <td class="num bold">${formatAmount(item.line_total_paisa)}</td>
       </tr>`
     )
     .join('');
@@ -151,7 +151,7 @@ export function buildPlainReceiptText(
 
   for (const item of bill.items) {
     lines.push(
-      `${item.product_name_snapshot} (${formatQty(item.qty)} ${item.unit_snapshot} x ${(item.unit_price_paisa / 100).toFixed(0)}) = ${formatPkr(item.line_total_paisa)}`
+      `${item.product_name_snapshot} (${formatQty(item.qty)} ${item.unit_snapshot} x ${formatAmount(item.unit_price_paisa)}) = ${formatPkr(item.line_total_paisa)}`
     );
   }
 

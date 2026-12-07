@@ -16,6 +16,14 @@ export function formatPkr(paisa: number): string {
   })}`;
 }
 
+/** Plain amount for receipt table cells: whole rupees stay whole, paisa are shown (never rounded away). */
+export function formatAmount(paisa: number): string {
+  const value = Math.round(paisa) / 100;
+  return paisa % 100 === 0
+    ? value.toLocaleString('en-PK')
+    : value.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 export function formatQty(qty: number): string {
   const rounded = Math.round(qty * 1000) / 1000;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(3).replace(/\.?0+$/, '');

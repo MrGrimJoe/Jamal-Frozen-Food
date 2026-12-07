@@ -1,6 +1,6 @@
 import React from 'react';
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
-import { formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
+import { formatAmount, formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
 
 interface ReceiptViewProps {
   bill: BillWithItems;
@@ -51,9 +51,9 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
         <thead>
           <tr className="border-b border-slate-300 text-[#526075]">
             <th className="py-1 text-left font-semibold">Item</th>
-            <th className="py-1 text-right font-semibold">Qty</th>
-            <th className="py-1 text-right font-semibold">Price</th>
-            <th className="py-1 text-right font-semibold">Total</th>
+            <th className="py-1 pl-3 text-right font-semibold">Qty</th>
+            <th className="py-1 pl-3 text-right font-semibold">Price</th>
+            <th className="py-1 pl-3 text-right font-semibold">Total</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -62,14 +62,14 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
               <td className="py-1.5 pr-1.5 align-top font-sans font-medium text-[#0B1220]">
                 {item.product_name_snapshot}
               </td>
-              <td className="py-1.5 text-right align-top whitespace-nowrap">
+              <td className="py-1.5 pl-3 text-right align-top whitespace-nowrap">
                 {formatQty(item.qty)} {item.unit_snapshot}
               </td>
-              <td className="py-1.5 text-right align-top whitespace-nowrap">
-                {(item.unit_price_paisa / 100).toFixed(0)}
+              <td className="py-1.5 pl-3 text-right align-top whitespace-nowrap">
+                {formatAmount(item.unit_price_paisa)}
               </td>
-              <td className="py-1.5 text-right align-top font-semibold whitespace-nowrap">
-                {(item.line_total_paisa / 100).toFixed(0)}
+              <td className="py-1.5 pl-3 text-right align-top font-semibold whitespace-nowrap">
+                {formatAmount(item.line_total_paisa)}
               </td>
             </tr>
           ))}

@@ -3,6 +3,7 @@ import { History, Image as ImageIcon, Plus, Power, Snowflake, Trash2, X } from '
 import type { Category, Product, ProductDisplayMode } from '../shared/types.ts';
 import { paisaToPkr, pkrToPaisa } from '../lib/currency.ts';
 import { DEFAULT_SIZE_OPTIONS, cleanLabel, productLabel } from '../shared/productLabel.ts';
+import { ModalFrame } from './ModalFrame.tsx';
 
 interface ProductModalProps {
   product: Product | null;
@@ -309,7 +310,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3 sm:p-4">
+    <ModalFrame onClose={onClose} label="Item details" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3 sm:p-4">
       <div className="w-full max-w-2xl bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[92vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
@@ -340,10 +341,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="product-product-name" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Product Name *
                 </label>
-                <input
+                <input id="product-product-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -355,8 +356,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-2xl border border-slate-900/[0.07] bg-white p-3.5">
                 <div>
-                  <label className="block text-[13px] font-medium text-[#334155] mb-1.5">Brand</label>
-                  <input
+                  <label htmlFor="product-brand" className="block text-[13px] font-medium text-[#334155] mb-1.5">Brand</label>
+                  <input id="product-brand"
                     type="text"
                     list="jff-brand-suggestions"
                     value={brand}
@@ -435,10 +436,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="product-sku-identifier" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   SKU / Identifier *
                 </label>
-                <input
+                <input id="product-sku-identifier"
                   type="text"
                   value={sku}
                   onChange={(e) => setSku(e.target.value)}
@@ -448,10 +449,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="product-barcode" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Barcode (Optional)
                 </label>
-                <input
+                <input id="product-barcode"
                   type="text"
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
@@ -514,10 +515,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="product-description" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Description (Optional)
                 </label>
-                <input
+                <input id="product-description"
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -620,8 +621,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">Unit *</label>
-                <select
+                <label htmlFor="product-unit" className="block text-[13px] font-medium text-[#334155] mb-1.5">Unit *</label>
+                <select id="product-unit"
                   value={unitSelect}
                   onChange={(e) => setUnitSelect(e.target.value)}
                   className={inputCls}
@@ -646,10 +647,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="product-purchase-cost" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Purchase Cost (Private)
                 </label>
-                <input
+                <input id="product-purchase-cost"
                   type="number"
                   step="0.01"
                   min="0"
@@ -662,10 +663,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="product-selling-price" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Selling Price *
                 </label>
-                <input
+                <input id="product-selling-price"
                   type="number"
                   step="0.01"
                   min="0"
@@ -700,10 +701,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="product-low-stock-warning-threshold" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Low-Stock Warning Threshold
                 </label>
-                <input
+                <input id="product-low-stock-warning-threshold"
                   type="number"
                   step="0.001"
                   min="0"
@@ -802,6 +803,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </ModalFrame>
   );
 };

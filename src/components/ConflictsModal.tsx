@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import type { SyncConflict } from '../shared/types.ts';
 import { formatDateTime } from '../lib/currency.ts';
+import { ModalFrame } from './ModalFrame.tsx';
 
 interface ConflictsModalProps {
   conflicts: SyncConflict[];
@@ -19,7 +20,7 @@ export const ConflictsModal: React.FC<ConflictsModalProps> = ({
   const unresolved = conflicts.filter((c) => !c.resolved);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
+    <ModalFrame onClose={onClose} label="Multi-device stock reconciliation" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
       <div className="w-full max-w-xl bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[85vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -83,6 +84,6 @@ export const ConflictsModal: React.FC<ConflictsModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 };

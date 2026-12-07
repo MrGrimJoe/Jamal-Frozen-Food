@@ -331,8 +331,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   return (
     <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-12">
       {/* Frosted Header */}
-      <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3.5">
-        <div className="max-w-4xl mx-auto">
+      <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] py-3.5">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <h1 className="font-display text-lg font-bold text-[#0B1220]">Settings</h1>
           <p className="text-xs text-[#526075]">
             Business profile, receipt printing, owner security, sync, and encrypted backups
@@ -352,10 +352,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-business-name" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Business Name
                 </label>
-                <input
+                <input id="settings-business-name"
                   type="text"
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
@@ -363,10 +363,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-phone-number" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Phone Number
                 </label>
-                <input
+                <input id="settings-phone-number"
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -375,10 +375,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-shop-address" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Shop Address
                 </label>
-                <input
+                <input id="settings-shop-address"
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
@@ -387,10 +387,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-receipt-footer-message" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Receipt Footer Message
                 </label>
-                <input
+                <input id="settings-receipt-footer-message"
                   type="text"
                   value={receiptFooter}
                   onChange={(e) => setReceiptFooter(e.target.value)}
@@ -402,10 +402,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="pt-5 border-t border-slate-100 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                  <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-currency" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                     Currency
                   </label>
-                  <input
+                  <input id="settings-currency"
                     type="text"
                     value="PKR"
                     disabled
@@ -413,10 +413,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-default-items-view" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                     Default Items View
                   </label>
-                  <select
+                  <select id="settings-default-items-view"
                     value={defaultDisplayMode}
                     onChange={(e) => setDefaultDisplayMode(e.target.value as 'row' | 'grid')}
                     className={inputCls}
@@ -426,10 +426,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-default-low-stock-alert" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                     Default Low-Stock Alert
                   </label>
-                  <input
+                  <input id="settings-default-low-stock-alert"
                     type="number"
                     min="0"
                     step="0.5"
@@ -439,10 +439,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-receipt-paper-size" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                     Receipt Paper Size
                   </label>
-                  <select
+                  <select id="settings-receipt-paper-size"
                     value={paperSize}
                     onChange={(e) => setPaperSize(e.target.value as '58mm' | '80mm' | 'a4')}
                     className={inputCls}
@@ -459,7 +459,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   type="checkbox"
                   checked={allowOversell}
                   onChange={(e) => setAllowOversell(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#0D6E6E] focus:ring-[#0D6E6E]"
+                  className="mt-0.5 w-5 h-5 rounded border-slate-300 text-[#0D6E6E] focus:ring-[#0D6E6E]"
                 />
                 <span className="text-xs text-[#526075] leading-relaxed">
                   <strong className="text-[#0B1220]">Allow selling when stock is insufficient</strong>{' '}
@@ -492,10 +492,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-5">
             <form onSubmit={handlePasswordChange} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
-                <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-current-password" className="block text-xs font-medium text-[#334155] mb-1.5">
                   Current Password
                 </label>
-                <input
+                <input id="settings-current-password"
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
@@ -504,10 +504,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-new-password" className="block text-xs font-medium text-[#334155] mb-1.5">
                   New Password (8+ chars)
                 </label>
-                <input
+                <input id="settings-new-password"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -578,7 +578,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <button
               type="button"
               onClick={onManualSync}
-              className="text-xs font-semibold text-[#0D6E6E] hover:underline flex items-center gap-1 cursor-pointer"
+              className="min-h-[36px] px-2 -mr-2 rounded-lg text-xs font-semibold text-[#0D6E6E] hover:bg-[#0D6E6E]/[0.06] flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Sync Now</span>
@@ -650,13 +650,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             {!b2Info?.b2Configured && isOnline && (
               <div className="rounded-xl border border-slate-900/[0.06] bg-[#F5F7FA] p-3.5 text-xs text-[#526075] leading-relaxed">
-                <strong className="text-[#0B1220]">Backblaze B2 Setup:</strong> Set{' '}
-                <code className="font-mono text-[#0B1220]">B2_KEY_ID</code>,{' '}
-                <code className="font-mono text-[#0B1220]">B2_APPLICATION_KEY</code>,{' '}
-                <code className="font-mono text-[#0B1220]">B2_BUCKET_ID</code>, and{' '}
-                <code className="font-mono text-[#0B1220]">B2_BUCKET_NAME</code> in server environment
-                secrets to enable automated daily encrypted uploads to Backblaze B2. Local encrypted{' '}
-                <code className="font-mono text-[#0B1220]">.jffbackup</code> archives remain available below.
+                <strong className="text-[#0B1220]">Cloud backup is not set up.</strong> Encrypted backups saved on this
+                server are still available below. Setup steps for cloud backup are in the deployment guide.
               </div>
             )}
 

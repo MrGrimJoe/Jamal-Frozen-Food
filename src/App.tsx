@@ -106,6 +106,11 @@ export default function App() {
   const [flash, setFlash] = useState<string | null>(null);
 
   useEffect(() => {
+    const names: Record<string, string> = { items: 'Items', billing: 'Billing', analytics: 'Analytics', settings: 'Settings' };
+    document.title = `${names[section] ?? 'Jamal Frozen Food'} · Jamal Frozen Food`;
+  }, [section]);
+
+  useEffect(() => {
     if (!flash) return;
     const t = setTimeout(() => setFlash(null), 9000);
     return () => clearTimeout(t);

@@ -7,6 +7,8 @@ import {
   removeSyncedQueueItems,
 } from './indexedDb.ts';
 
+const MAX_SYNC_ATTEMPTS = 3;
+
 export type SyncStatus = 'online_synced' | 'offline' | 'syncing' | 'pending' | 'error';
 
 export interface SyncResultSummary {
@@ -80,7 +82,23 @@ export async function runSyncCycle(
             });
           }
         } else {
-          await markQueueItemFailed(r.client_tx_id, r.error || 'Server rejected operation');
+          const attempts = await markQueueItemFailed(r.client_tx_id, r.error || 'Server rejected operation');
+          // A change the server keeps rejecting will never succeed, and it would block every later sync
+          // and server refresh. After a few tries, set it aside and tell the owner instead.
+          if (attempts >= MAX_SYNC_ATTEMPTS) {
+            ackedIds.push(r.client_tx_id);
+            newConflicts.push({
+              id: crypto.randomUUID(),
+              client_tx_id: r.client_tx_id,
+              product_id: '',
+              product_name: 'Change rejected by the server',
+              expected_qty_or_version: 'Not applied',
+              server_qty: 0,
+              details: `${r.error || 'The server rejected this change.'} It was removed from the sync queue so other changes can continue.`,
+              detected_at: new Date().toISOString(),
+              resolved: false,
+            });
+          }
         }
       }
 

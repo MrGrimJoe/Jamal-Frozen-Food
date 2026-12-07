@@ -220,7 +220,7 @@ const ProductGridCard: React.FC<{
           }}
           aria-label={`More details for ${productLabel(p)}`}
           title={expanded ? 'Collapse details' : 'Expand details'}
-          className={`min-w-[28px] min-h-[28px] rounded-lg border text-slate-500 flex items-center justify-center transition-all cursor-pointer shadow-xs ${
+          className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] rounded-lg border text-slate-500 flex items-center justify-center transition-all cursor-pointer shadow-xs ${
             expanded
               ? 'bg-[#0D6E6E] border-[#0D6E6E] text-white opacity-100'
               : 'bg-white/95 border-slate-200/90 hover:text-[#0B1220] hover:bg-slate-50 opacity-100 sm:opacity-75 sm:group-hover:opacity-100'
@@ -240,7 +240,7 @@ const ProductGridCard: React.FC<{
           }}
           aria-label={`Edit ${productLabel(p)}`}
           title="Edit product"
-          className="min-w-[28px] min-h-[28px] rounded-lg bg-white/95 border border-slate-200/90 text-slate-500 hover:text-[#0B1220] hover:bg-slate-50 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer shadow-xs"
+          className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] rounded-lg bg-white/95 border border-slate-200/90 text-slate-500 hover:text-[#0B1220] hover:bg-slate-50 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer shadow-xs"
         >
           <Edit3 className="w-3.5 h-3.5" />
         </button>
@@ -587,9 +587,10 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
       {/* Left/Center Catalog Column */}
       <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
         {/* Unified Frosted Sticky Toolbar */}
-        <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3 space-y-2.5">
-          <div className="flex flex-nowrap items-center justify-between gap-2">
-            <div ref={searchBoxRef} className="relative flex-1 min-w-0 max-w-lg">
+        <div className="md:sticky md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3 space-y-2.5">
+          <h1 className="sr-only">Items</h1>
+          <div className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-2">
+            <div ref={searchBoxRef} className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-lg">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
@@ -727,8 +728,8 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
           </div>
 
           {/* Filters & Display Toggle */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto md:flex-wrap md:overflow-visible [scrollbar-width:none] [&>*]:shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               {brands.length > 0 && (
                 <select
                   value={selectedBrand}
@@ -986,7 +987,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
               </div>
               <p className="text-[13px] font-medium text-[#334155]">Bill is empty</p>
               <p className="text-xs mt-1 leading-relaxed">
-                Click any item card to add it, or hover for 1.2s to inspect cost and details.
+                Click any item card to add it, or hover for 1.2s to see more details.
               </p>
             </div>
           ) : (

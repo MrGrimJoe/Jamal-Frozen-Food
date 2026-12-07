@@ -24,6 +24,7 @@ import {
   adjustStock,
   completeBill,
   deleteProduct,
+  friendlyError,
   getAnalytics,
   getFullHistoryExportPayload,
   getSettings,
@@ -106,7 +107,7 @@ export function createApiApp(db: Database.Database) {
         username: 'owner',
       });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Setup failed' });
+      res.status(400).json({ error: friendlyError(err, 'Setup failed') });
     }
   });
 
@@ -170,7 +171,7 @@ export function createApiApp(db: Database.Database) {
       );
       res.json({ ok: true });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update password.' });
+      res.status(400).json({ error: friendlyError(err, 'Unable to update password.') });
     }
   });
 
@@ -224,7 +225,7 @@ export function createApiApp(db: Database.Database) {
       const settings = updateSettings(db, req.body);
       res.json({ settings });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update settings' });
+      res.status(400).json({ error: friendlyError(err, 'Failed to update settings') });
     }
   });
 
@@ -237,7 +238,7 @@ export function createApiApp(db: Database.Database) {
       const category = upsertCategory(db, req.body);
       res.json({ category });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid category' });
+      res.status(400).json({ error: friendlyError(err, 'Invalid category') });
     }
   });
 
@@ -250,7 +251,7 @@ export function createApiApp(db: Database.Database) {
       const product = upsertProduct(db, req.body);
       res.json({ product });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid product' });
+      res.status(400).json({ error: friendlyError(err, 'Invalid product') });
     }
   });
 
@@ -258,7 +259,7 @@ export function createApiApp(db: Database.Database) {
     try {
       res.json(deleteProduct(db, String(req.params.id || '')));
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to delete product' });
+      res.status(400).json({ error: friendlyError(err, 'Failed to delete product') });
     }
   });
 
@@ -272,7 +273,7 @@ export function createApiApp(db: Database.Database) {
       const uploaded = await saveProductImage(dataUrl, productId);
       res.json(uploaded);
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Image upload failed' });
+      res.status(400).json({ error: friendlyError(err, 'Image upload failed') });
     }
   });
 
@@ -285,7 +286,7 @@ export function createApiApp(db: Database.Database) {
       const result = completeBill(db, req.body);
       res.status(result.duplicate ? 200 : 201).json(result);
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Billing failed' });
+      res.status(400).json({ error: friendlyError(err, 'Billing failed') });
     }
   });
 
@@ -295,7 +296,7 @@ export function createApiApp(db: Database.Database) {
       const result = voidBill(db, String(req.params.id), reason || '', device_id || 'server');
       res.json(result);
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to void bill' });
+      res.status(400).json({ error: friendlyError(err, 'Failed to void bill') });
     }
   });
 
@@ -313,7 +314,7 @@ export function createApiApp(db: Database.Database) {
       const result = receiveStock(db, req.body);
       res.status(result.duplicate ? 200 : 201).json(result);
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to receive stock' });
+      res.status(400).json({ error: friendlyError(err, 'Failed to receive stock') });
     }
   });
 
@@ -322,7 +323,7 @@ export function createApiApp(db: Database.Database) {
       const result = adjustStock(db, req.body);
       res.status(result.duplicate ? 200 : 201).json(result);
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to adjust stock' });
+      res.status(400).json({ error: friendlyError(err, 'Failed to adjust stock') });
     }
   });
 
@@ -343,7 +344,7 @@ export function createApiApp(db: Database.Database) {
         settings: getSettings(db),
       });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Sync push failed' });
+      res.status(400).json({ error: friendlyError(err, 'Sync push failed') });
     }
   });
 
@@ -368,6 +369,15 @@ export function createApiApp(db: Database.Database) {
       typeof req.query.end === 'string' && req.query.end
         ? req.query.end
         : new Date().toISOString();
+
+    if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end))) {
+      res.status(400).json({ error: 'Start and end must be valid dates.' });
+      return;
+    }
+    if (Date.parse(start) > Date.parse(end)) {
+      res.status(400).json({ error: 'The start date must be before the end date.' });
+      return;
+    }
 
     res.json({ analytics: getAnalytics(db, start, end) });
   });
@@ -403,7 +413,7 @@ export function createApiApp(db: Database.Database) {
       const result = await runEncryptedBackup(db, { target });
       res.status(201).json({ record: result.record });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Backup failed' });
+      res.status(400).json({ error: friendlyError(err, 'Backup failed') });
     }
   });
 
@@ -445,11 +455,11 @@ export function createApiApp(db: Database.Database) {
         },
       });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Verification failed' });
+      res.status(400).json({ error: friendlyError(err, 'Verification failed') });
     }
   });
 
-  app.post('/api/backups/restore', authMiddleware, (req, res) => {
+  app.post('/api/backups/restore', authMiddleware, async (req, res) => {
     try {
       const { archiveJson, backupKey } = req.body as { archiveJson?: string; backupKey?: string };
       let buf: Buffer | null = null;
@@ -464,6 +474,10 @@ export function createApiApp(db: Database.Database) {
         return;
       }
       const verified = decryptAndVerifyBackup(buf);
+      // Restoring replaces everything, so keep a copy of the current database first.
+      const snapshotDir = path.join(path.dirname(path.resolve(db.name)), 'pre-restore');
+      fs.mkdirSync(snapshotDir, { recursive: true });
+      await db.backup(path.join(snapshotDir, `before-restore-${new Date().toISOString().replace(/[:.]/g, '-')}.db`));
       const outcome = restoreBackupPayload(db, verified.payload);
       res.json({
         restored: true,
@@ -471,8 +485,12 @@ export function createApiApp(db: Database.Database) {
         ...outcome,
       });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Restore failed' });
+      res.status(400).json({ error: friendlyError(err, 'Restore failed') });
     }
+  });
+
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'Not found.' });
   });
 
   return app;

@@ -480,6 +480,21 @@ export async function localCompleteBillAtomic(params: {
   let subtotalPaisa = 0;
   const billItems = [];
 
+  // Validate every line BEFORE writing anything. An error thrown halfway through would leave earlier
+  // lines' stock deductions committed with no bill, because IndexedDB commits what was already queued.
+  const reserved = new Map<string, number>();
+  for (const line of params.items) {
+    const prod = (await reqToPromise(prodStore.get(line.productId))) as Product | undefined;
+    if (!prod) throw new Error(`${line.name} is no longer in the catalogue.`);
+    const qty = Math.round(line.qty * 1000) / 1000;
+    if (!(qty > 0)) throw new Error(`Invalid quantity for ${prod.name}.`);
+    const total = Math.round(((reserved.get(prod.id) ?? 0) + qty) * 1000) / 1000;
+    reserved.set(prod.id, total);
+    if (prod.current_qty - total < 0 && !params.allowOversell) {
+      throw new Error(`Insufficient stock for ${productLabel(prod)}: available ${prod.current_qty} ${prod.unit}.`);
+    }
+  }
+
   for (const line of params.items) {
     const prod = (await reqToPromise(prodStore.get(line.productId))) as Product | undefined;
     if (!prod) throw new Error(`Product ${line.name} is no longer in catalogue.`);
@@ -882,19 +897,21 @@ export async function removeSyncedQueueItems(clientTxIds: string[]): Promise<voi
   await txDone(tx);
 }
 
-export async function markQueueItemFailed(clientTxId: string, errorMsg: string): Promise<void> {
+export async function markQueueItemFailed(clientTxId: string, errorMsg: string): Promise<number> {
   const db = await openLocalDb();
   const tx = db.transaction('sync_queue', 'readwrite');
   const store = tx.objectStore('sync_queue');
   const item = (await reqToPromise(store.get(clientTxId))) as SyncQueueItem | undefined;
+  const attempts = (item?.attempts ?? 0) + 1;
   if (item) {
     store.put({
       ...item,
-      attempts: item.attempts + 1,
+      attempts,
       last_error: errorMsg,
     });
   }
   await txDone(tx);
+  return attempts;
 }
 
 export async function addConflicts(conflicts: SyncConflict[]): Promise<void> {

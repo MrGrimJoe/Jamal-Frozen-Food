@@ -5,6 +5,7 @@ import { formatDateTime, formatPkr, formatQty, paisaToPkr, pkrToPaisa } from '..
 import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 import { productLabel } from '../shared/productLabel.ts';
+import { ModalFrame } from './ModalFrame.tsx';
 
 interface StockManagementModalProps {
   products: Product[];
@@ -267,7 +268,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
     : movements;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3 sm:p-4">
+    <ModalFrame onClose={onClose} label="Stock management" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3 sm:p-4">
       <div className="w-full max-w-3xl bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <div>
@@ -339,10 +340,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
               ) : (
                 <form onSubmit={submitReceive} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-product" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                       Product *
                     </label>
-                    <select
+                    <select id="stock-product"
                       value={recProductId}
                       onChange={(e) => handleSelectRecProduct(e.target.value)}
                       className={inputCls}
@@ -357,10 +358,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-incoming-quantity" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                       Incoming Quantity *
                     </label>
-                    <input
+                    <input id="stock-incoming-quantity"
                       type="number"
                       step="0.001"
                       min="0.001"
@@ -373,10 +374,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-purchase-cost-per-unit" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                       Purchase Cost per Unit (PKR) *
                     </label>
-                    <input
+                    <input id="stock-purchase-cost-per-unit"
                       type="number"
                       step="0.01"
                       min="0"
@@ -388,10 +389,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-received-date-amp-time" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                       Received Date &amp; Time
                     </label>
-                    <input
+                    <input id="stock-received-date-amp-time"
                       type="datetime-local"
                       value={recDate}
                       onChange={(e) => setRecDate(e.target.value)}
@@ -400,10 +401,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-supplier-name" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                       Supplier Name (Optional)
                     </label>
-                    <input
+                    <input id="stock-supplier-name"
                       type="text"
                       value={supplierName}
                       onChange={(e) => setSupplierName(e.target.value)}
@@ -413,10 +414,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-notes" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                       Notes (Optional)
                     </label>
-                    <input
+                    <input id="stock-notes"
                       type="text"
                       value={recNotes}
                       onChange={(e) => setRecNotes(e.target.value)}
@@ -455,8 +456,8 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
           {tab === 'adjust' && (
             <form onSubmit={submitAdjust} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">Product *</label>
-                <select
+                <label htmlFor="stock-product-2" className="block text-[13px] font-medium text-[#334155] mb-1.5">Product *</label>
+                <select id="stock-product-2"
                   value={adjProductId}
                   onChange={(e) => setAdjProductId(e.target.value)}
                   className={inputCls}
@@ -471,10 +472,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="stock-adjustment-type" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Adjustment Type
                 </label>
-                <select
+                <select id="stock-adjustment-type"
                   value={adjType}
                   onChange={(e) => {
                     const v = e.target.value as typeof adjType;
@@ -517,10 +518,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="stock-reason" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                   Reason (Required) *
                 </label>
-                <input
+                <input id="stock-reason"
                   type="text"
                   value={adjReason}
                   onChange={(e) => setAdjReason(e.target.value)}
@@ -596,6 +597,6 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 };

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Edit2, Plus, Power, X } from 'lucide-react';
 import type { Category, Product } from '../shared/types.ts';
+import { ModalFrame } from './ModalFrame.tsx';
 
 interface CategoryModalProps {
   categories: Category[];
@@ -74,7 +75,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
+    <ModalFrame onClose={onClose} label="Manage categories" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
       <div className="w-full max-w-lg bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[85vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
@@ -204,6 +205,6 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 };

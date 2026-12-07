@@ -40,6 +40,7 @@ import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 import { productLabel } from '../shared/productLabel.ts';
 import { ReceiptView } from './ReceiptView.tsx';
+import { ModalFrame } from './ModalFrame.tsx';
 
 interface BillingPageProps {
   products: Product[];
@@ -185,6 +186,7 @@ const ExpandableBillHistoryRow: React.FC<{
         onClick={togglePin}
         role="button"
         tabIndex={0}
+        aria-expanded={expanded}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -471,7 +473,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   if (completedBill) {
     return (
       <div className="flex-1 p-4 sm:p-6 pb-24 md:pb-8 max-w-2xl mx-auto w-full space-y-4">
-        <div className="no-print bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="no-print bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 flex flex-col gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-5 h-5" />
@@ -481,8 +483,8 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 Bill Completed — {completedBill.receipt_number}
               </h2>
               <p className="text-xs text-[#526075] mt-0.5">
-                Saved locally and inventory deducted
-                {completedBill.pending_sync ? ' · Queued for server sync' : ''}
+                Sale saved and stock updated
+                {completedBill.pending_sync ? ' · Will sync to the server when online' : ''}
               </p>
             </div>
           </div>
@@ -542,7 +544,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   return (
     <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
       {/* Frosted Billing Header & Sub-Tabs */}
-      <div className="no-print sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-[max(1.5rem,calc((100%_-_72rem)/2_+_1.5rem))] py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-0.5 p-0.5 bg-[#EDF1F6] rounded-xl">
           <button
             type="button"
@@ -885,7 +887,10 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
           {/* Receipt Preview / Reprint Modal */}
           {selectedHistoryBill && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4 print:static print:bg-transparent print:backdrop-blur-none print:p-0">
+            <ModalFrame onClose={() => {
+                setSelectedHistoryBill(null);
+                setPrintNotice(null);
+              }} label="Receipt preview" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4 print:static print:bg-transparent print:backdrop-blur-none print:p-0">
               <div className="w-full max-w-md bg-[#F5F7FA] border border-slate-900/[0.08] rounded-2xl overflow-hidden print:overflow-visible shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] max-h-[90vh] flex flex-col print:border-none print:shadow-none print:bg-white print:max-h-none">
                 <div className="no-print px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-[#0B1220] font-mono truncate">
@@ -946,12 +951,12 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   )}
                 </div>
               </div>
-            </div>
+            </ModalFrame>
           )}
 
           {/* Void Confirmation Modal */}
           {voidTarget && (
-            <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
+            <ModalFrame onClose={() => setVoidTarget(null)} label="Void bill" className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
               <form
                 onSubmit={handleConfirmVoid}
                 className="w-full max-w-md bg-white border border-slate-900/[0.08] rounded-2xl p-5 shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] space-y-4"
@@ -1002,7 +1007,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   </button>
                 </div>
               </form>
-            </div>
+            </ModalFrame>
           )}
         </div>
       )}

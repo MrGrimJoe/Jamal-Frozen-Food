@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import type { Product } from '../shared/types.ts';
 import { productLabel } from '../shared/productLabel.ts';
 import { formatQty } from '../lib/currency.ts';
+import { ModalFrame } from './ModalFrame.tsx';
 
 interface DeleteProductDialogProps {
   product: Product;
@@ -13,17 +14,6 @@ interface DeleteProductDialogProps {
 export const DeleteProductDialog: React.FC<DeleteProductDialogProps> = ({ product, onCancel, onConfirm }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-
-  // Move focus into the dialog without pre-selecting either button, and let Escape cancel.
-  useEffect(() => {
-    panelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onCancel();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [busy, onCancel]);
 
   const handleConfirm = async () => {
     setBusy(true);
@@ -37,8 +27,8 @@ export const DeleteProductDialog: React.FC<DeleteProductDialogProps> = ({ produc
   };
 
   return (
-    <div className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-4" role="alertdialog" aria-modal="true" aria-labelledby="delete-product-title">
-      <div ref={panelRef} tabIndex={-1} className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden focus:outline-none">
+    <ModalFrame onClose={onCancel} label="Delete item" className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-4" role="alertdialog">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
         <div className="px-5 pt-5 pb-4 flex items-start gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
             <Trash2 className="w-5 h-5" />
@@ -91,6 +81,6 @@ export const DeleteProductDialog: React.FC<DeleteProductDialogProps> = ({ produc
           </button>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 };
