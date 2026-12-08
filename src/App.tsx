@@ -6,6 +6,7 @@ import { CategoryModal } from './components/CategoryModal.tsx';
 import { ConflictsModal } from './components/ConflictsModal.tsx';
 import { DeleteProductDialog } from './components/DeleteProductDialog.tsx';
 import { ItemsPage } from './components/ItemsPage.tsx';
+import { readPersisted, writePersisted } from './hooks/usePersistentState.ts';
 import { ProductModal } from './components/ProductModal.tsx';
 import { SettingsPage } from './components/SettingsPage.tsx';
 import { AppNavigation, type AppSection } from './components/Sidebar.tsx';
@@ -536,6 +537,14 @@ export default function App() {
             pendingSyncCount={pendingCount}
             isOnline={isOnline}
             authToken={authToken}
+            onViewItems={(filter) => {
+              const saved = readPersisted<{ category: string; brand: string; stock: string; showInactive: boolean }>(
+                'items:filters',
+                { category: 'all', brand: 'all', stock: 'all', showInactive: false }
+              );
+              writePersisted('items:filters', { ...saved, category: 'all', brand: 'all', stock: filter });
+              setSection('items');
+            }}
           />
         )}
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownUp,
@@ -27,8 +27,16 @@ import type {
   Product,
 } from '../shared/types.ts';
 import { formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
-import { searchProducts } from '../lib/searchMatch.ts';
-import { cleanLabel, productLabel, sizeRank } from '../shared/productLabel.ts';
+import {
+  filterInventory,
+  resolveFilters,
+  DEFAULT_INVENTORY_FILTERS,
+  NO_BRAND,
+  type InventoryFilters,
+  type StockFilter,
+} from '../lib/inventoryFilter.ts';
+import { usePersistentState } from '../hooks/usePersistentState.ts';
+import { cleanLabel, productLabel } from '../shared/productLabel.ts';
 import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 
@@ -49,8 +57,6 @@ interface ItemsPageProps {
   onGoToBilling: () => void;
 }
 
-type StockFilter = 'all' | 'low' | 'out';
-
 const TILE_TONES = [
   'bg-teal-50 text-teal-800 border-teal-200/70',
   'bg-sky-50 text-sky-800 border-sky-200/70',
@@ -67,16 +73,7 @@ function getToneClass(seed: string): string {
   return TILE_TONES[hash % TILE_TONES.length];
 }
 
-const NO_BRAND = '__none__';
 const NO_BRAND_LABEL = 'Unbranded';
-
-function compareItems(a: Product, b: Product): number {
-  return (
-    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
-    sizeRank(a.size_label) - sizeRank(b.size_label) ||
-    cleanLabel(a.size_label).localeCompare(cleanLabel(b.size_label))
-  );
-}
 
 function SizePill({ product }: { product: Product }) {
   const size = cleanLabel(product.size_label);
@@ -125,8 +122,9 @@ const ProductGridCard: React.FC<{
   onEdit: () => void;
   onDelete: () => void;
   onStockHistory: () => void;
-}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  dwellEnabled?: boolean;
+}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory, dwellEnabled = true }) => {
+  const { expanded, togglePin, bindHover } = useDwellExpand(1200, dwellEnabled);
   const isOut = p.current_qty <= 0;
   const isLow = !isOut && p.current_qty <= p.low_stock_threshold;
   const brand = cleanLabel(p.brand);
@@ -307,8 +305,9 @@ const ProductListRow: React.FC<{
   onDelete: () => void;
   onStockHistory: () => void;
   showBrand: boolean;
-}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory, showBrand }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  dwellEnabled?: boolean;
+}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory, showBrand, dwellEnabled = true }) => {
+  const { expanded, togglePin, bindHover } = useDwellExpand(1200, dwellEnabled);
   const isOut = p.current_qty <= 0;
   const isLow = !isOut && p.current_qty <= p.low_stock_threshold;
   const brand = cleanLabel(p.brand);
@@ -458,40 +457,50 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
   onOpenStockManagement,
   onGoToBilling,
 }) => {
+  // Filters live in sessionStorage because this page is unmounted whenever you switch sections;
+  // plain useState would reset every filter on each visit. The search text stays per-visit.
+  const [savedFilters, setSavedFilters] = usePersistentState<Omit<InventoryFilters, 'search'>>(
+    'items:filters',
+    {
+      category: DEFAULT_INVENTORY_FILTERS.category,
+      brand: DEFAULT_INVENTORY_FILTERS.brand,
+      stock: DEFAULT_INVENTORY_FILTERS.stock,
+      showInactive: DEFAULT_INVENTORY_FILTERS.showInactive,
+    }
+  );
   const [search, setSearch] = useState('');
-  const [searchPopupOpen, setSearchPopupOpen] = useState(false);
-  const searchBoxRef = useRef<HTMLDivElement | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedBrand, setSelectedBrand] = useState<string>('all');
-  const [groupByBrand, setGroupByBrand] = useState(true);
-  const [stockFilter, setStockFilter] = useState<StockFilter>('all');
-  const [showInactive, setShowInactive] = useState(false);
-  const [displayMode, setDisplayMode] = useState<InventoryDisplayMode>(
+  const [groupByBrand, setGroupByBrand] = usePersistentState('items:groupByBrand', true);
+  const [displayMode, setDisplayMode] = usePersistentState<InventoryDisplayMode>(
+    'items:displayMode',
     settings.default_display_mode || 'grid'
   );
   const [stockWarning, setStockWarning] = useState<string | null>(null);
 
-  useEffect(() => {
-    const onPointerDown = (e: MouseEvent) => {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
-        setSearchPopupOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    return () => document.removeEventListener('mousedown', onPointerDown);
-  }, []);
+  // Drop remembered category/brand values that no longer exist so the dropdowns never lie.
+  const filters = useMemo(
+    () => resolveFilters({ ...savedFilters, search }, products, categories),
+    [savedFilters, search, products, categories]
+  );
+  const selectedCategory = filters.category;
+  const selectedBrand = filters.brand;
+  const stockFilter = filters.stock;
+  const showInactive = filters.showInactive;
+  const isSearching = search.trim().length > 0;
+
+  const setSelectedCategory = (category: string) => setSavedFilters((f) => ({ ...f, category }));
+  const setSelectedBrand = (brand: string) => setSavedFilters((f) => ({ ...f, brand }));
+  const setStockFilter = (stock: StockFilter) => setSavedFilters((f) => ({ ...f, stock }));
+  const setShowInactive = (next: boolean | ((v: boolean) => boolean)) =>
+    setSavedFilters((f) => ({
+      ...f,
+      showInactive: typeof next === 'function' ? next(f.showInactive) : next,
+    }));
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
   const cartQtyMap = useMemo(
     () => new Map(cartItems.map((c) => [c.productId, c.qty])),
     [cartItems]
   );
-
-  // Instant ranked matches across ALL items regardless of browse filters
-  const liveSearchMatches = useMemo(() => {
-    if (!search.trim()) return [];
-    return searchProducts(products, search, categories, showInactive);
-  }, [products, search, categories, showInactive]);
 
   const brands = useMemo(() => {
     const seen = new Map<string, string>();
@@ -503,39 +512,11 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
   }, [products]);
   const hasUnbranded = useMemo(() => products.some((p) => !cleanLabel(p.brand)), [products]);
 
-  const filteredProducts = useMemo(() => {
-    if (search.trim()) {
-      return liveSearchMatches.map((m) => m.product);
-    }
-    return products.filter((p) => {
-      if (!showInactive && p.is_active === 0) return false;
-      if (selectedCategory === 'uncategorized' && p.category_id) return false;
-      if (
-        selectedCategory !== 'all' &&
-        selectedCategory !== 'uncategorized' &&
-        p.category_id !== selectedCategory
-      ) {
-        return false;
-      }
-
-      const brand = cleanLabel(p.brand);
-      if (selectedBrand === NO_BRAND && brand) return false;
-      if (
-        selectedBrand !== 'all' &&
-        selectedBrand !== NO_BRAND &&
-        brand.toLowerCase() !== selectedBrand.toLowerCase()
-      ) {
-        return false;
-      }
-
-      if (stockFilter === 'out' && p.current_qty > 0) return false;
-      if (stockFilter === 'low' && (p.current_qty <= 0 || p.current_qty > p.low_stock_threshold)) {
-        return false;
-      }
-
-      return true;
-    }).sort((a, b) => b.is_active - a.is_active || compareItems(a, b));
-  }, [products, search, liveSearchMatches, selectedCategory, selectedBrand, stockFilter, showInactive]);
+  // Search narrows the filtered list; it never bypasses category / brand / stock / archived filters.
+  const filteredProducts = useMemo(
+    () => filterInventory(products, categories, { ...savedFilters, search }),
+    [products, categories, savedFilters, search]
+  );
 
   // Brand sections only when browsing (a ranked search keeps its own order).
   const groups = useMemo(() => {
@@ -590,107 +571,28 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
         <div className="md:sticky md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-6 py-3 space-y-2.5">
           <h1 className="sr-only">Items</h1>
           <div className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-2">
-            <div ref={searchBoxRef} className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-lg">
+            <div className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-lg">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={search}
-                onFocus={() => {
-                  if (search.trim()) setSearchPopupOpen(true);
-                }}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSearch(val);
-                  setSearchPopupOpen(Boolean(val.trim()));
-                }}
+                onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    setSearchPopupOpen(false);
-                  } else if (e.key === 'Enter' && liveSearchMatches.length > 0) {
-                    e.preventDefault();
-                    handleProductClick(liveSearchMatches[0].product);
-                  }
+                  if (e.key === 'Escape') setSearch('');
                 }}
                 placeholder="Search items as you type (name, brand, size, SKU, barcode)..."
                 aria-label="Search inventory"
-                className="w-full min-h-[40px] pl-9 pr-8 text-[14px] rounded-xl border border-slate-300/80 bg-[#F5F7FA] text-[#0B1220] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all"
+                className="w-full min-h-[40px] pl-9 pr-8 text-[14px] [&::-webkit-search-cancel-button]:hidden rounded-xl border border-slate-300/80 bg-[#F5F7FA] text-[#0B1220] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all"
               />
               {search && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearch('');
-                    setSearchPopupOpen(false);
-                  }}
+                  onClick={() => setSearch('')}
                   aria-label="Clear search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
-              )}
-
-              {/* Live Pop-Up Results Dropdown */}
-              {searchPopupOpen && search.trim().length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_16px_38px_-10px_rgba(11,18,32,0.22)] overflow-hidden">
-                  {liveSearchMatches.length === 0 ? (
-                    <div className="px-4 py-3.5 text-xs text-[#526075]">
-                      No items matching &ldquo;{search.trim()}&rdquo;.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
-                      {liveSearchMatches.slice(0, 8).map(({ product: p, categoryName }) => {
-                        const inCart = cartQtyMap.get(p.id) ?? 0;
-                        return (
-                          <div
-                            key={p.id}
-                            className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#F5F7FA] transition-colors"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleProductClick(p)}
-                              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
-                            >
-                              {renderThumbnail(p, 'sm')}
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[13.5px] font-semibold text-[#0B1220] truncate">
-                                    {productLabel(p)}
-                                  </span>
-                                  {inCart > 0 && (
-                                    <span className="font-mono text-[11px] font-semibold text-[#0D6E6E] shrink-0">
-                                      ×{formatQty(inCart)}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[11.5px] text-[#526075] truncate">
-                                  {categoryName || 'Uncategorized'} · {p.sku} ·{' '}
-                                  <span className={p.current_qty <= 0 ? 'text-red-700 font-semibold' : ''}>
-                                    {formatQty(p.current_qty)} {p.unit}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="font-mono text-[13.5px] font-bold text-[#0D6E6E] shrink-0">
-                                {formatPkr(p.selling_price_paisa)}
-                              </div>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSearchPopupOpen(false);
-                                onOpenEditProduct(p);
-                              }}
-                              aria-label={`Edit ${productLabel(p)}`}
-                              title="Edit product"
-                              className="min-w-[30px] min-h-[30px] rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-[#0B1220] flex items-center justify-center shrink-0 cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
               )}
             </div>
 
@@ -894,15 +796,15 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
           ) : filteredProducts.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-900/[0.07] p-8 text-center">
               <p className="text-sm text-[#526075]">
-                No items match your current search or filter.
+                {search.trim() && (selectedCategory !== 'all' || selectedBrand !== 'all' || stockFilter !== 'all')
+                  ? 'No items match your search within the current filters.'
+                  : 'No items match your current search or filter.'}
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setSearch('');
-                  setSelectedCategory('all');
-                  setSelectedBrand('all');
-                  setStockFilter('all');
+                  setSavedFilters((f) => ({ ...f, category: 'all', brand: 'all', stock: 'all' }));
                 }}
                 className="mt-3 text-xs font-semibold text-[#0D6E6E] hover:underline cursor-pointer"
               >
@@ -934,6 +836,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                           onEdit={() => onOpenEditProduct(p)}
                           onDelete={() => onRequestDelete(p)}
                           onStockHistory={() => onOpenStockManagement('history', p.id)}
+                          dwellEnabled={!isSearching}
                         />
                       ))}
                     </div>
@@ -950,6 +853,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                           onDelete={() => onRequestDelete(p)}
                           onStockHistory={() => onOpenStockManagement('history', p.id)}
                           showBrand={!showGroupHeaders}
+                          dwellEnabled={!isSearching}
                         />
                       ))}
                     </div>

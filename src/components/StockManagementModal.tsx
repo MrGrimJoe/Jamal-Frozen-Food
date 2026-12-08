@@ -6,6 +6,7 @@ import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 import { productLabel } from '../shared/productLabel.ts';
 import { ModalFrame } from './ModalFrame.tsx';
+import { ProductPicker } from './ProductPicker.tsx';
 
 interface StockManagementModalProps {
   products: Product[];
@@ -343,18 +344,14 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                     <label htmlFor="stock-product" className="block text-[13px] font-medium text-[#334155] mb-1.5">
                       Product *
                     </label>
-                    <select id="stock-product"
-                      value={recProductId}
-                      onChange={(e) => handleSelectRecProduct(e.target.value)}
-                      className={inputCls}
-                      required
-                    >
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {productLabel(p)} ({p.sku}) — Current: {formatQty(p.current_qty)} {p.unit}
-                        </option>
-                      ))}
-                    </select>
+                    <ProductPicker
+                  id="stock-product"
+                  products={products}
+                  value={recProductId}
+                  onChange={handleSelectRecProduct}
+                  activeOnly
+                  required
+                />
                   </div>
 
                   <div>
@@ -457,18 +454,14 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
             <form onSubmit={submitAdjust} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
                 <label htmlFor="stock-product-2" className="block text-[13px] font-medium text-[#334155] mb-1.5">Product *</label>
-                <select id="stock-product-2"
+                <ProductPicker
+                  id="stock-product-2"
+                  products={products}
                   value={adjProductId}
-                  onChange={(e) => setAdjProductId(e.target.value)}
-                  className={inputCls}
+                  onChange={setAdjProductId}
+                  activeOnly
                   required
-                >
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {productLabel(p)} — Available: {formatQty(p.current_qty)} {p.unit}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
@@ -546,18 +539,13 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
           {tab === 'history' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <select
+                <ProductPicker
+                  products={products}
                   value={historyProductId}
-                  onChange={(e) => setHistoryProductId(e.target.value)}
-                  className="w-full sm:w-72 min-h-[38px] px-3 py-1.5 text-sm border border-slate-900/[0.1] rounded-xl bg-white text-[#0B1220]"
-                >
-                  <option value="">All Products</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {productLabel(p)} ({p.sku})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setHistoryProductId}
+                  allLabel="All Products"
+                  className="w-full sm:w-80"
+                />
                 <span className="text-xs text-[#526075] font-mono shrink-0">
                   {filteredMovements.length} records
                 </span>

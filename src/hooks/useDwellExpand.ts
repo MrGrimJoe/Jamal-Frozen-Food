@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * or immediately when clicked/toggled. Hover-opened cards auto-collapse on leave,
  * while click-pinned cards stay open until toggled again.
  */
-export function useDwellExpand(dwellMs = 1200) {
+export function useDwellExpand(dwellMs = 1200, enabled = true) {
   const [pinned, setPinned] = useState(false);
   const [hoverOpen, setHoverOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -21,11 +21,20 @@ export function useDwellExpand(dwellMs = 1200) {
 
   const onMouseEnter = useCallback(() => {
     clearTimer();
+    // While typing in a search box the results reflow under a resting mouse; that must not pop cards open.
+    if (!enabled) return;
     timerRef.current = setTimeout(() => {
       setHoverOpen(true);
       timerRef.current = null;
     }, dwellMs);
-  }, [clearTimer, dwellMs]);
+  }, [clearTimer, dwellMs, enabled]);
+
+  useEffect(() => {
+    if (!enabled) {
+      clearTimer();
+      setHoverOpen(false);
+    }
+  }, [enabled, clearTimer]);
 
   const onMouseLeave = useCallback(() => {
     clearTimer();

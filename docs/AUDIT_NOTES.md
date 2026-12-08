@@ -16,6 +16,12 @@ Every screen was exercised at 1440, 1024, 768, 390 and 360 px, and the API was t
 - **Accessibility:** form labels are tied to their inputs, icon-only buttons have names, small touch targets and chart text were enlarged, pages have titles and a heading.
 - **Fonts** are bundled instead of loaded from Google, so the first load works offline.
 - **Project:** `strict` TypeScript enabled, unused packages removed, dependencies install without `--legacy-peer-deps`, PWA colours match the theme. Run `bun install` once to refresh `bun.lock`.
+- **Inventory Overview** now lists the out-of-stock and low-stock items (most urgent first) with a "View in Items" shortcut. The lists are always computed from the live product list, so they update right after receiving stock.
+- **Stock screen product picker** is a searchable list (name, brand, size, SKU, barcode; typo tolerant; keyboard friendly) with stock shown beside each item. Receive and Adjust no longer offer archived items.
+- **Items search popup removed.** Typing only changes the item grid. Hover-to-expand is paused while a search is active so resting the mouse over the grid can no longer pop cards open.
+- **Search ignored the filters:** with a search typed, the category, brand, stock and archived filters were skipped. Search now narrows the filtered list.
+- **Filters reset or went stale:** Items and Analytics filters were lost whenever you switched section, and a remembered category or brand that no longer existed left an empty list while the dropdown said "All". Filters are now remembered for the tab and stale values are dropped.
+- **Analytics showed the wrong range:** after a failed or slow request the previous range's numbers stayed on screen, and a cleared or invalid custom date could crash the page. Results are now tied to their range, and the custom range is validated.
 
 ## Still open (needs a decision)
 - A default owner account with a built-in password is created on a fresh database (`src/server/db.ts`), so the first-run setup screen never appears.
@@ -23,7 +29,5 @@ Every screen was exercised at 1440, 1024, 768, 390 and 360 px, and the API was t
 - Reloading the page signs you out because the session token is only kept in memory.
 - Analytics still shows profit and margin.
 - Receipt numbers mix two formats: a random suffix when sold offline, a sequence number when created on the server.
-- The product picker in the stock screen is a plain dropdown and gets hard to use with many items.
-- Inventory Overview shows counts but not which items are low or out of stock.
 - No dark mode.
 - `public/assets/aistudio/` and `metadata.json` are AI-tool leftovers shipped with the app.

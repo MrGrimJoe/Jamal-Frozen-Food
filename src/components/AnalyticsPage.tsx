@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   ChevronDown,
   Download,
   FileSpreadsheet,
@@ -14,10 +15,13 @@ import type {
   BusinessSettings,
   Category,
   Product,
+  StockAlertItem,
   StockMovement,
   StockReceiptWithItems,
 } from '../shared/types.ts';
 import { computeLocalAnalytics } from '../lib/analyticsLocal.ts';
+import { computeInventoryOverview } from '../shared/inventoryStatus.ts';
+import { usePersistentState } from '../hooks/usePersistentState.ts';
 import { formatPkr, formatQty, getDateRangePreset } from '../lib/currency.ts';
 import { useDwellExpand } from '../hooks/useDwellExpand.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
@@ -32,6 +36,8 @@ interface AnalyticsPageProps {
   pendingSyncCount: number;
   isOnline: boolean;
   authToken: string | null;
+  /** Jump to the Items page pre-filtered to low / out-of-stock products. */
+  onViewItems?: (filter: 'low' | 'out') => void;
 }
 
 type DatePreset = 'today' | 'yesterday' | 'last7' | 'last30' | 'thisMonth' | 'custom';
@@ -92,6 +98,59 @@ const ExpandableStatCard: React.FC<{
         </div>
       </ExpandableDrawer>
     </div>
+  );
+};
+
+const StockAlertList: React.FC<{
+  title: string;
+  tone: 'red' | 'amber';
+  items: StockAlertItem[];
+  emptyText: string;
+  onViewItems?: () => void;
+}> = ({ title, tone, items, emptyText, onViewItems }) => {
+  const text = tone === 'red' ? 'text-red-700' : 'text-amber-700';
+  const chip = tone === 'red' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700';
+  return (
+    <section
+      aria-label={title}
+      className="bg-white border border-slate-900/[0.07] rounded-2xl shadow-[0_1px_2px_rgba(11,18,32,0.03)] overflow-hidden"
+    >
+      <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className={`text-[13px] font-semibold ${text}`}>{title}</h3>
+          <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full ${chip}`}>{items.length}</span>
+        </div>
+        {onViewItems && items.length > 0 && (
+          <button
+            type="button"
+            onClick={onViewItems}
+            className="text-xs font-semibold text-[#0D6E6E] hover:underline inline-flex items-center gap-1 cursor-pointer"
+          >
+            View in Items <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-[#526075] p-5 text-center">{emptyText}</p>
+      ) : (
+        <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+          {items.map((i) => (
+            <li key={i.productId} className="px-4 py-2.5 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[13px] font-medium text-[#0B1220] truncate">{i.label}</div>
+                <div className="text-[11.5px] text-[#526075] font-mono truncate">{i.sku}</div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className={`text-[13px] font-mono font-semibold ${text}`}>
+                  {i.qty <= 0 ? 'Out' : `${formatQty(i.qty)} ${i.unit}`}
+                </div>
+                <div className="text-[11px] text-[#526075]">Reorder at {formatQty(i.threshold)}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 };
 
@@ -349,29 +408,46 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   pendingSyncCount,
   isOnline,
   authToken,
+  onViewItems,
 }) => {
-  const [preset, setPreset] = useState<DatePreset>('last30');
-  const [customStart, setCustomStart] = useState(() =>
+  // Persisted: this page is unmounted when you switch sections, which used to reset the range and tab.
+  const [preset, setPreset] = usePersistentState<DatePreset>('analytics:preset', 'last30');
+  const [customStart, setCustomStart] = usePersistentState<string>('analytics:customStart', () =>
     new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   );
-  const [customEnd, setCustomEnd] = useState(() => new Date().toISOString().slice(0, 10));
-  const [tab, setTab] = useState<AnalyticsTab>('sales');
-  const [serverAnalytics, setServerAnalytics] = useState<AnalyticsData | null>(null);
+  const [customEnd, setCustomEnd] = usePersistentState<string>('analytics:customEnd', () =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [tab, setTab] = usePersistentState<AnalyticsTab>('analytics:tab', 'sales');
+  const [serverAnalytics, setServerAnalytics] = useState<{ key: string; data: AnalyticsData } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportNote, setExportNote] = useState<string | null>(null);
 
+  // Presets like "Today" are relative to now; recompute when the calendar day rolls over.
+  const dayKey = new Date().toDateString();
+
   const range = useMemo(() => {
     if (preset === 'custom') {
-      const s = customStart
-        ? new Date(`${customStart}T00:00:00`).toISOString()
-        : new Date(0).toISOString();
-      const e = customEnd
-        ? new Date(`${customEnd}T23:59:59.999`).toISOString()
-        : new Date().toISOString();
-      return { start: s, end: e };
+      // A cleared or half-typed date input gives '' or an invalid Date; toISOString() on that throws
+      // and used to crash the whole page. Fall back safely and keep start <= end.
+      let from = customStart;
+      let to = customEnd;
+      if (from && to && from > to) [from, to] = [to, from];
+      const parse = (day: string, time: string, fallback: Date) => {
+        if (!day) return fallback.toISOString();
+        const d = new Date(`${day}T${time}`);
+        return Number.isNaN(d.getTime()) ? fallback.toISOString() : d.toISOString();
+      };
+      return {
+        start: parse(from, '00:00:00', new Date(0)),
+        end: parse(to, '23:59:59.999', new Date()),
+      };
     }
     return getDateRangePreset(preset);
-  }, [preset, customStart, customEnd]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset, customStart, customEnd, dayKey]);
+
+  const rangeKey = `${range.start}|${range.end}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -382,7 +458,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       )
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { analytics?: AnalyticsData } | null) => {
-          if (!cancelled && d?.analytics) setServerAnalytics(d.analytics);
+          if (cancelled) return;
+          // Tag the result with the range it belongs to; a failed request clears it instead of
+          // leaving the previous range's numbers on screen.
+          setServerAnalytics(d?.analytics ? { key: rangeKey, data: d.analytics } : null);
         })
         .catch(() => {
           if (!cancelled) setServerAnalytics(null);
@@ -393,14 +472,21 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOnline, authToken, pendingSyncCount, range.start, range.end, bills.length]);
+  }, [isOnline, authToken, pendingSyncCount, rangeKey, range.start, range.end, bills.length]);
 
   const localAnalytics = useMemo(
     () => computeLocalAnalytics(bills, products, categories, range.start, range.end),
     [bills, products, categories, range.start, range.end]
   );
 
-  const data = serverAnalytics ?? localAnalytics;
+  // Stock levels are not date-range data and change without any new bill (receiving stock, edits),
+  // so always compute them from the live product list instead of a cached server response.
+  const inventoryOverview = useMemo(() => computeInventoryOverview(products), [products]);
+
+  const data = useMemo<AnalyticsData>(() => {
+    const base = serverAnalytics && serverAnalytics.key === rangeKey ? serverAnalytics.data : localAnalytics;
+    return { ...base, inventoryOverview };
+  }, [serverAnalytics, rangeKey, localAnalytics, inventoryOverview]);
 
   const handleExportAllHistory = async () => {
     setExporting(true);
@@ -835,6 +921,23 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     </span>
                   </div>
                 }
+              />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+              <StockAlertList
+                title="Out of stock"
+                tone="red"
+                items={data.inventoryOverview.outOfStockItems}
+                emptyText="Nothing is out of stock."
+                onViewItems={onViewItems ? () => onViewItems('out') : undefined}
+              />
+              <StockAlertList
+                title="Low stock"
+                tone="amber"
+                items={data.inventoryOverview.lowStockItems}
+                emptyText="Nothing is running low."
+                onViewItems={onViewItems ? () => onViewItems('low') : undefined}
               />
             </div>
           </div>

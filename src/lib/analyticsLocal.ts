@@ -1,4 +1,5 @@
 import type { AnalyticsData, BillWithItems, Category, Product } from '../shared/types.ts';
+import { computeInventoryOverview } from '../shared/inventoryStatus.ts';
 
 function roundQty(n: number): number {
   return Math.round(n * 1000) / 1000;
@@ -76,26 +77,7 @@ export function computeLocalAnalytics(
   const grossMarginPercent = totalSalesPaisa > 0 ? Math.round((grossProfitPaisa / totalSalesPaisa) * 1000) / 10 : 0;
   const sortedDays = Array.from(dailyMap.entries()).sort(([a], [b]) => a.localeCompare(b));
 
-  let activeProducts = 0;
-  let inactiveProducts = 0;
-  let lowStockCount = 0;
-  let outOfStockCount = 0;
-  let inventoryCostValuePaisa = 0;
-  let inventoryRetailValuePaisa = 0;
-
-  for (const p of products) {
-    if (p.is_active) {
-      activeProducts += 1;
-      if (p.current_qty <= 0) outOfStockCount += 1;
-      else if (p.current_qty <= p.low_stock_threshold) lowStockCount += 1;
-      if (p.current_qty > 0) {
-        inventoryCostValuePaisa += Math.round(p.current_qty * p.purchase_cost_paisa);
-        inventoryRetailValuePaisa += Math.round(p.current_qty * p.selling_price_paisa);
-      }
-    } else {
-      inactiveProducts += 1;
-    }
-  }
+  const inventoryOverview = computeInventoryOverview(products);
 
   return {
     range: { start: startIso, end: endIso },
@@ -139,13 +121,6 @@ export function computeLocalAnalytics(
         .sort((a, b) => b.revenuePaisa - a.revenuePaisa)
         .slice(0, 10),
     },
-    inventoryOverview: {
-      activeProducts,
-      inactiveProducts,
-      lowStockCount,
-      outOfStockCount,
-      inventoryCostValuePaisa,
-      inventoryRetailValuePaisa,
-    },
+    inventoryOverview,
   };
 }

@@ -247,9 +247,21 @@ export interface AnalyticsData {
     inactiveProducts: number;
     lowStockCount: number;
     outOfStockCount: number;
+    lowStockItems: StockAlertItem[];
+    outOfStockItems: StockAlertItem[];
     inventoryCostValuePaisa: number;
     inventoryRetailValuePaisa: number;
   };
+}
+
+/** One product that needs restocking, as listed in the Inventory Overview. */
+export interface StockAlertItem {
+  productId: string;
+  label: string;
+  sku: string;
+  unit: string;
+  qty: number;
+  threshold: number;
 }
 
 export interface CartItem {
