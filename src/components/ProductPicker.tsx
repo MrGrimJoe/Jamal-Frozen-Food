@@ -151,7 +151,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
             setOpen(true);
           }}
           onKeyDown={onKeyDown}
-          className="w-full min-h-[44px] pl-9 pr-16 text-sm rounded-xl border border-slate-900/[0.12] bg-white text-[#0B1220] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0D6E6E]/25 focus:border-[#0D6E6E]"
+          className="w-full min-h-[44px] pl-9 pr-16 text-sm rounded-xl border border-ink/[0.12] bg-surface text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-ink/25 focus:border-brand-ink"
         />
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {open && query && (
@@ -180,9 +180,9 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
       </div>
 
       {open && (
-        <div className="mt-1.5 rounded-xl border border-slate-900/[0.1] bg-white shadow-sm overflow-hidden">
+        <div className="mt-1.5 rounded-xl border border-ink/[0.1] bg-surface shadow-sm overflow-hidden">
           {optionCount === 0 ? (
-            <div className="px-3.5 py-3 text-xs text-[#526075]">
+            <div className="px-3.5 py-3 text-xs text-ink-3">
               No items match &ldquo;{query.trim()}&rdquo;.
             </div>
           ) : (
@@ -195,11 +195,11 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
                   onClick={() => choose('')}
                   onMouseEnter={() => setHighlight(0)}
                   className={`px-3.5 py-2.5 text-sm cursor-pointer flex items-center justify-between ${
-                    highlight === 0 ? 'bg-[#F0F7F7]' : ''
+                    highlight === 0 ? 'bg-brand-tint' : ''
                   }`}
                 >
-                  <span className="font-medium text-[#0B1220]">{allLabel}</span>
-                  {value === '' && <Check className="w-4 h-4 text-[#0D6E6E]" />}
+                  <span className="font-medium text-ink">{allLabel}</span>
+                  {value === '' && <Check className="w-4 h-4 text-brand-ink" />}
                 </li>
               )}
               {visible.map((p, i) => {
@@ -215,25 +215,25 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
                     onClick={() => choose(p.id)}
                     onMouseEnter={() => setHighlight(index)}
                     className={`px-3.5 py-2.5 cursor-pointer flex items-center justify-between gap-3 ${
-                      highlight === index ? 'bg-[#F0F7F7]' : ''
+                      highlight === index ? 'bg-brand-tint' : ''
                     } ${p.is_active === 0 ? 'opacity-60' : ''}`}
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-[#0B1220] truncate">
+                      <div className="text-sm font-medium text-ink truncate">
                         {productLabel(p)}
                         {p.is_active === 0 && <span className="ml-1.5 text-[11px] text-slate-500">(archived)</span>}
                       </div>
-                      <div className="text-[11.5px] text-[#526075] font-mono truncate">{p.sku}</div>
+                      <div className="text-[11.5px] text-ink-3 font-mono truncate">{p.sku}</div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className={`text-xs font-mono font-semibold ${
-                          out ? 'text-red-700' : low ? 'text-amber-700' : 'text-[#334155]'
+                        className={`text-xs tabular-nums font-semibold ${
+                          out ? 'text-red-700' : low ? 'text-amber-700' : 'text-ink-2'
                         }`}
                       >
                         {out ? 'Out' : `${formatQty(p.current_qty)} ${p.unit}`}
                       </span>
-                      {p.id === value && <Check className="w-4 h-4 text-[#0D6E6E]" />}
+                      {p.id === value && <Check className="w-4 h-4 text-brand-ink" />}
                     </div>
                   </li>
                 );
@@ -241,7 +241,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
             </ul>
           )}
           {results.length > MAX_RESULTS && (
-            <div className="px-3.5 py-2 text-[11.5px] text-[#526075] bg-[#F5F7FA] border-t border-slate-100">
+            <div className="px-3.5 py-2 text-[11.5px] text-ink-3 bg-canvas border-t border-slate-100">
               Showing the first {MAX_RESULTS} of {results.length}. Keep typing to narrow it down.
             </div>
           )}

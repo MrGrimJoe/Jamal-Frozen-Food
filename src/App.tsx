@@ -440,7 +440,7 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center text-sm text-[#526075]">
+      <div className="min-h-screen bg-canvas flex items-center justify-center text-sm text-ink-3">
         Loading Jamal Frozen Food...
       </div>
     );
@@ -467,7 +467,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-canvas flex flex-col md:flex-row">
       <AppNavigation
         activeSection={section}
         onNavigate={setSection}
@@ -627,7 +627,7 @@ export default function App() {
       {flash && (
         <div
           role="status"
-          className="no-print fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] md:max-w-md rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-xl flex items-start gap-3"
+          className="no-print fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] md:max-w-md rounded-xl bg-inverse text-on-inverse text-sm px-4 py-3 shadow-xl flex items-start gap-3"
         >
           <span className="flex-1">{flash}</span>
           <button type="button" onClick={() => setFlash(null)} aria-label="Dismiss" className="text-slate-400 hover:text-white cursor-pointer">

@@ -56,7 +56,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
   })();
 
   const SyncIcon = () => {
-    if (syncStatus === 'syncing') return <RefreshCw className="w-4 h-4 animate-spin text-[#0D6E6E] shrink-0" />;
+    if (syncStatus === 'syncing') return <RefreshCw className="w-4 h-4 animate-spin text-brand-ink shrink-0" />;
     if (syncStatus === 'offline') return <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />;
     if (syncStatus === 'error') return <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />;
     if (syncStatus === 'pending') return <RefreshCw className="w-4 h-4 text-amber-600 shrink-0" />;
@@ -76,24 +76,24 @@ export const AppNavigation: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Sidebar — Glacier Mist macOS-inspired Source List */}
+      {/* Desktop sidebar: navigation on top, live sync state and appearance at the bottom */}
       <aside
-        className={`no-print hidden md:flex flex-col bg-[#EDF1F6]/90 backdrop-blur-xl border-r border-slate-900/[0.08] shrink-0 transition-[width] duration-150 ${
-          collapsed ? 'w-[68px]' : 'w-[224px]'
+        className={`no-print hidden md:flex flex-col bg-rail border-r border-ink/[0.08] shrink-0 transition-[width] duration-150 ${
+          collapsed ? 'w-[68px]' : 'w-[232px]'
         }`}
       >
         <div className="h-14 px-3 flex items-center justify-between gap-2">
           {!collapsed ? (
             <div className="flex items-center gap-2.5 min-w-0 pl-1">
-              <div className="w-7 h-7 rounded-lg bg-[#0D6E6E] flex items-center justify-center shadow-xs shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-brand flex items-center justify-center shadow-xs shrink-0">
                 <img src="/icon.svg" alt="Jamal Frozen Food" className="w-4 h-4" />
               </div>
-              <span className="font-display font-bold text-[14px] text-[#0B1220] truncate">
+              <span className="font-display font-bold text-[14px] text-ink truncate">
                 Jamal Frozen Food
               </span>
             </div>
           ) : (
-            <div className="w-7 h-7 rounded-lg bg-[#0D6E6E] flex items-center justify-center shadow-xs mx-auto">
+            <div className="w-7 h-7 rounded-lg bg-brand flex items-center justify-center shadow-xs mx-auto">
               <img src="/icon.svg" alt="Jamal Frozen Food" className="w-4 h-4" />
             </div>
           )}
@@ -102,7 +102,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               type="button"
               onClick={onToggleCollapse}
               aria-label="Collapse sidebar"
-              className="w-7 h-7 flex items-center justify-center rounded-lg text-[#526075] hover:bg-slate-900/[0.06] hover:text-[#0B1220] shrink-0 cursor-pointer transition-colors"
+              className="w-7 h-7 flex items-center justify-center rounded-lg text-ink-3 hover:bg-ink/[0.06] hover:text-ink shrink-0 cursor-pointer transition-colors"
             >
               <PanelLeftClose className="w-4 h-4" />
             </button>
@@ -115,7 +115,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               type="button"
               onClick={onToggleCollapse}
               aria-label="Expand sidebar"
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-[#526075] hover:bg-slate-900/[0.06] hover:text-[#0B1220] cursor-pointer transition-colors"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-ink-3 hover:bg-ink/[0.06] hover:text-ink cursor-pointer transition-colors"
             >
               <PanelLeftOpen className="w-4 h-4" />
             </button>
@@ -133,17 +133,20 @@ export const AppNavigation: React.FC<SidebarProps> = ({
                 title={collapsed ? item.label : undefined}
                 className={`w-full min-h-[40px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13.5px] font-medium transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.06),0_0_0_1px_rgba(11,18,32,0.05)]'
-                    : 'text-[#526075] hover:bg-slate-900/[0.05] hover:text-[#0B1220]'
+                    ? 'relative bg-surface text-ink font-semibold shadow-[0_1px_2px_rgba(11,18,32,0.06),0_0_0_1px_rgba(11,18,32,0.05)] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-[3px] before:rounded-full before:bg-brand-ink'
+                    : 'text-ink-3 hover:bg-ink/[0.05] hover:text-ink'
                 }`}
               >
-                <span className={active ? 'text-[#0D6E6E]' : ''}>{item.icon}</span>
+                <span className={active ? 'text-brand-ink' : ''}>{item.icon}</span>
                 {!collapsed && (
                   <div className="flex items-center justify-between flex-1 min-w-0">
                     <span>{item.label}</span>
                     {item.meta && (
-                      <span className="font-mono text-[11px] font-semibold text-[#0D6E6E] ml-2">
-                        {item.meta} · {formatPkr(cartTotalPaisa)}
+                      <span className="ml-2 flex items-center gap-1.5">
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                          {item.meta}
+                        </span>
+                        <span className="text-[11px] font-semibold text-ink-2 tabular-nums">{formatPkr(cartTotalPaisa)}</span>
                       </span>
                     )}
                   </div>
@@ -153,7 +156,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
           })}
         </nav>
 
-        <div className="p-2.5 space-y-1 border-t border-slate-900/[0.07]">
+        <div className="p-2.5 space-y-1 border-t border-ink/[0.07]">
           {conflictCount > 0 && (
             <button
               type="button"
@@ -169,7 +172,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
             type="button"
             onClick={onManualSync}
             title={syncLabel}
-            className="w-full min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-[#526075] hover:bg-slate-900/[0.05] hover:text-[#0B1220] flex items-center gap-2.5 transition-colors cursor-pointer"
+            className="w-full min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-ink-3 hover:bg-ink/[0.05] hover:text-ink flex items-center gap-2.5 transition-colors cursor-pointer"
           >
             <SyncIcon />
             {!collapsed && <span className="truncate">{syncLabel}</span>}
@@ -184,11 +187,11 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               title="Settings"
               className={`flex-1 min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium transition-all cursor-pointer ${
                 activeSection === 'settings'
-                  ? 'bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.06),0_0_0_1px_rgba(11,18,32,0.05)]'
-                  : 'text-[#526075] hover:bg-slate-900/[0.05] hover:text-[#0B1220]'
+                  ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(11,18,32,0.06),0_0_0_1px_rgba(11,18,32,0.05)]'
+                  : 'text-ink-3 hover:bg-ink/[0.05] hover:text-ink'
               }`}
             >
-              <Settings className={`w-4 h-4 shrink-0 ${activeSection === 'settings' ? 'text-[#0D6E6E]' : ''}`} />
+              <Settings className={`w-4 h-4 shrink-0 ${activeSection === 'settings' ? 'text-brand-ink' : ''}`} />
               {!collapsed && <span>Settings</span>}
             </button>
             {!collapsed && (
@@ -197,7 +200,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
                 onClick={onSignOut}
                 title="Lock POS"
                 aria-label="Lock POS"
-                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-[#526075] hover:bg-slate-900/[0.05] hover:text-[#0B1220] cursor-pointer transition-colors"
+                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-ink-3 hover:bg-ink/[0.05] hover:text-ink cursor-pointer transition-colors"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -206,13 +209,13 @@ export const AppNavigation: React.FC<SidebarProps> = ({
         </div>
       </aside>
 
-      {/* Mobile Compact Frosted Top Header (48px) */}
-      <header className="no-print md:hidden sticky top-0 z-30 h-[48px] bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.08] px-3.5 flex items-center justify-between gap-2">
+      {/* Mobile top bar */}
+      <header className="no-print md:hidden sticky top-0 z-30 h-[48px] bg-surface border-b border-ink/[0.08] px-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-md bg-[#0D6E6E] flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-md bg-brand flex items-center justify-center shrink-0">
             <img src="/icon.svg" alt="Jamal Frozen Food" className="w-3.5 h-3.5" />
           </div>
-          <span className="font-display font-bold text-[14px] text-[#0B1220] truncate">
+          <span className="font-display font-bold text-[14px] text-ink truncate">
             Jamal Frozen Food
           </span>
         </div>
@@ -232,7 +235,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
             type="button"
             onClick={onManualSync}
             aria-label={syncLabel}
-            className="min-h-[34px] px-2.5 rounded-lg bg-slate-100/90 flex items-center gap-1.5 text-[11px] font-medium text-[#334155]"
+            className="min-h-[34px] px-2.5 rounded-lg bg-slate-100/90 flex items-center gap-1.5 text-[11px] font-medium text-ink-2"
           >
             <SyncIcon />
             <span className="max-w-[82px] truncate">{syncLabel}</span>
@@ -241,10 +244,10 @@ export const AppNavigation: React.FC<SidebarProps> = ({
         </div>
       </header>
 
-      {/* Mobile Frosted Bottom Tab Bar */}
+      {/* Mobile bottom tab bar */}
       <nav
         aria-label="Primary navigation"
-        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/88 backdrop-blur-xl border-t border-slate-900/[0.08] grid grid-cols-4 h-16 pb-safe"
+        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-ink/[0.08] grid grid-cols-4 h-16 pb-safe"
       >
         {[
           { id: 'items' as const, label: 'Items', icon: Package },
@@ -260,13 +263,13 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => onNavigate(tab.id)}
               className={`relative flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium transition-colors ${
-                active ? 'text-[#0D6E6E]' : 'text-[#526075]'
+                active ? 'text-brand-ink' : 'text-ink-3'
               }`}
             >
               <div className="relative">
                 <Icon className="w-5 h-5" strokeWidth={active ? 2.25 : 1.75} />
                 {tab.count !== undefined && tab.count > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#0D6E6E] text-white text-[10px] font-mono font-semibold flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-brand text-white text-[10px] tabular-nums font-semibold flex items-center justify-center">
                     {tab.count}
                   </span>
                 )}

@@ -1,20 +1,18 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens
+ * Components use semantic colour utilities (bg-surface, text-ink-3, bg-brand ...) rather than
+ * raw hex values, so the palette lives in one place. See docs/DESIGN_SYSTEM.md.
+ */
+
 /* Fonts are bundled so the app looks the same offline and on first load without internet. */
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Instrument Sans';
   font-style: normal;
-  font-weight: 100 1000;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/dm-sans-latin-wght-normal.woff2') format('woff2-variations');
-}
-
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('/fonts/instrument-sans-latin-wght-normal.woff2') format('woff2-variations');
 }
 
 @font-face {
@@ -25,21 +23,63 @@
   src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
 }
 
+/* Semantic colour utilities (bg-surface, text-ink-3 ...) read the live theme variables. */
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-rail: var(--c-rail);
+  --color-subtle: var(--c-subtle);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-ink-3: var(--c-ink-3);
+  --color-brand: var(--c-brand);
+  --color-brand-strong: var(--c-brand-strong);
+  --color-brand-ink: var(--c-brand-ink);
+  --color-brand-tint: var(--c-brand-tint);
+  --color-inverse: var(--c-inverse);
+  --color-on-inverse: var(--c-on-inverse);
+  --font-display: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Cold, slightly teal-shifted greys replace Tailwind's default slate scale (light theme). */
+@theme {
+  --color-slate-50: #f4f7f9;
+  --color-slate-100: #e9eff3;
+  --color-slate-200: #d9e2e8;
+  --color-slate-300: #bfccd6;
+  --color-slate-400: #7a8d9d;
+  --color-slate-500: #4f6475;
+  --color-slate-600: #475a69;
+  --color-slate-700: #334654;
+  --color-slate-800: #1f303d;
+  --color-slate-900: #0f1e2a;
+  --color-slate-950: #08131b;
+}
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --surface-canvas: #f5f7fa;
-    --surface-sidebar: #edf1f6;
-    --accent-primary: #0d6e6e;
+    color-scheme: light;
+    --c-canvas: #eef2f5;
+    --c-surface: #ffffff;
+    --c-rail: #e5ecf0;
+    --c-subtle: #f6f9fa;
+    --c-ink: #0c1a24;
+    --c-ink-2: #2f4252;
+    --c-ink-3: #4f6475;
+    --c-brand: #0d6e6e;
+    --c-brand-strong: #0a5a5a;
+    --c-brand-ink: #0b6666;
+    --c-brand-tint: #e3f1f0;
+    --c-inverse: #0c1a24;
+    --c-on-inverse: #ffffff;
   }
 
   body {
     font-family: var(--font-sans);
-    color: #0b1220;
-    background-color: var(--surface-canvas);
+    color: var(--c-ink);
+    background-color: var(--c-canvas);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
@@ -47,10 +87,11 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
 
-  .font-mono, .tabular-nums {
+  /* Money and quantities line up in columns and do not jiggle as values change. */
+  .font-mono, .tabular-nums, .font-display {
     font-variant-numeric: tabular-nums;
   }
 
@@ -65,6 +106,27 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+::selection {
+  background: color-mix(in oklab, var(--c-brand) 28%, transparent);
+}
+
+/* Quiet scrollbars that follow the theme. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--c-ink) 22%, transparent) transparent;
+}
+
+/* Native dropdowns get one consistent chevron instead of each browser's own arrow. */
+select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a8d9d' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 1rem;
+  padding-right: 2rem;
 }
 
 .pb-safe {
@@ -119,29 +181,19 @@
   }
 }
 
-/* Placeholder text carries hints (e.g. brand examples), so it must meet 4.5:1 on both white and #f5f7fa. */
+/* Placeholder text carries hints (e.g. brand examples), so it must meet 4.5:1 on every surface. */
 input::placeholder,
 textarea::placeholder {
-  color: #5b6a7f !important;
+  color: var(--c-ink-3) !important;
   opacity: 1;
 }
 
 /* Keyboard users get a clear focus ring on every control. */
 button:focus-visible,
 a:focus-visible,
+select:focus-visible,
 [role='button']:focus-visible {
-  outline: 2px solid #0d6e6e;
+  outline: 2px solid var(--c-brand-ink);
   outline-offset: 2px;
 }
 
-/* Honour "reduce transparency": drop blur and use solid surfaces. */
-@media (prefers-reduced-transparency: reduce) {
-  .backdrop-blur-xl,
-  .backdrop-blur-lg,
-  .backdrop-blur-md,
-  .backdrop-blur-sm,
-  .backdrop-blur {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-}

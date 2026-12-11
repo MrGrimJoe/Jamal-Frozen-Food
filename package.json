@@ -1,5 +1,6 @@
 {
   "name": "jamal-frozen-food",
+  "description": "Offline-first point-of-sale, inventory and analytics for Jamal Frozen Food.",
   "private": true,
   "version": "0.0.0",
   "type": "module",

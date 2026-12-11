@@ -27,14 +27,14 @@ export const DeleteProductDialog: React.FC<DeleteProductDialogProps> = ({ produc
   };
 
   return (
-    <ModalFrame onClose={onCancel} label="Delete item" className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-4" role="alertdialog">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+    <ModalFrame onClose={onCancel} label="Delete item" className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-ink/55 p-4" role="alertdialog">
+      <div className="w-full max-w-md bg-surface border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
         <div className="px-5 pt-5 pb-4 flex items-start gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
             <Trash2 className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 id="delete-product-title" className="text-base font-bold text-slate-900">
+            <h2 id="delete-product-title" className="text-base font-bold text-ink">
               Delete this item?
             </h2>
             <p className="mt-1 text-sm font-semibold text-slate-800 break-words">{productLabel(product)}</p>
@@ -67,7 +67,7 @@ export const DeleteProductDialog: React.FC<DeleteProductDialogProps> = ({ produc
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-[42px] px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="min-h-[42px] px-4 rounded-lg border border-slate-300 bg-surface text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Cancel
           </button>

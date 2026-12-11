@@ -17,27 +17,27 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
 
   return (
     <div
-      className={`print-only-container mx-auto bg-white border border-slate-900/[0.08] shadow-[0_8px_24px_-8px_rgba(11,18,32,0.1)] rounded-2xl p-5 text-[#0B1220] font-mono text-xs ${paperClass}`}
+      className={`print-only-container mx-auto bg-surface border border-ink/[0.08] shadow-[0_8px_24px_-8px_rgba(11,18,32,0.1)] rounded-2xl p-5 text-ink font-mono text-xs ${paperClass}`}
     >
       <div className="text-center border-b border-dashed border-slate-300 pb-3 mb-3">
         <div className="text-base font-bold tracking-tight font-display">
           {settings.business_name || 'Jamal Frozen Food'}
         </div>
-        {settings.address && <div className="text-[11px] text-[#526075] mt-0.5">{settings.address}</div>}
-        {settings.phone && <div className="text-[11px] text-[#526075]">{settings.phone}</div>}
+        {settings.address && <div className="text-[11px] text-ink-3 mt-0.5">{settings.address}</div>}
+        {settings.phone && <div className="text-[11px] text-ink-3">{settings.phone}</div>}
       </div>
 
       <div className="space-y-1 text-[11px] border-b border-dashed border-slate-300 pb-2.5 mb-2.5">
         <div className="flex justify-between gap-2">
-          <span className="text-[#526075]">Receipt #:</span>
+          <span className="text-ink-3">Receipt #:</span>
           <span className="font-semibold">{bill.receipt_number}</span>
         </div>
         <div className="flex justify-between gap-2">
-          <span className="text-[#526075]">Date:</span>
+          <span className="text-ink-3">Date:</span>
           <span>{formatDateTime(bill.created_at)}</span>
         </div>
         <div className="flex justify-between gap-2">
-          <span className="text-[#526075]">Payment:</span>
+          <span className="text-ink-3">Payment:</span>
           <span className="capitalize">{bill.payment_method.replace('_', ' ')}</span>
         </div>
         {bill.status === 'voided' && (
@@ -49,7 +49,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
 
       <table className="w-full text-[11px] mb-2.5">
         <thead>
-          <tr className="border-b border-slate-300 text-[#526075]">
+          <tr className="border-b border-slate-300 text-ink-3">
             <th className="py-1 text-left font-semibold">Item</th>
             <th className="py-1 pl-3 text-right font-semibold">Qty</th>
             <th className="py-1 pl-3 text-right font-semibold">Price</th>
@@ -59,7 +59,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
         <tbody className="divide-y divide-slate-100">
           {bill.items.map((item) => (
             <tr key={item.id}>
-              <td className="py-1.5 pr-1.5 align-top font-sans font-medium text-[#0B1220]">
+              <td className="py-1.5 pr-1.5 align-top font-sans font-medium text-ink">
                 {item.product_name_snapshot}
               </td>
               <td className="py-1.5 pl-3 text-right align-top whitespace-nowrap">
@@ -82,7 +82,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
           <span>{formatPkr(bill.subtotal_paisa)}</span>
         </div>
         {bill.discount_paisa > 0 && (
-          <div className="flex justify-between text-[#334155]">
+          <div className="flex justify-between text-ink-2">
             <span>
               Discount
               {bill.discount_type === 'percent' ? ` (${bill.discount_value}%)` : ''}
@@ -97,7 +97,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
       </div>
 
       {settings.receipt_footer && (
-        <div className="mt-4 pt-2.5 border-t border-dashed border-slate-300 text-center text-[11px] text-[#526075] font-sans">
+        <div className="mt-4 pt-2.5 border-t border-dashed border-slate-300 text-center text-[11px] text-ink-3 font-sans">
           {settings.receipt_footer}
         </div>
       )}

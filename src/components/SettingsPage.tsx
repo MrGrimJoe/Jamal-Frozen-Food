@@ -38,7 +38,7 @@ interface SettingsPageProps {
 }
 
 const inputCls =
-  'w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-[#F5F7FA] text-[#0B1220] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all';
+  'w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-canvas text-ink placeholder:text-slate-400 focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all';
 
 const ExpandableBackupRow: React.FC<{
   record: BackupRecord;
@@ -62,14 +62,14 @@ const ExpandableBackupRow: React.FC<{
         <div className="flex items-center gap-2 min-w-0">
           <ChevronDown
             className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-              expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+              expanded ? 'rotate-180 text-brand-ink' : ''
             }`}
           />
           <div className="min-w-0">
-            <div className="font-mono font-semibold text-[#0B1220] truncate">
+            <div className="tabular-nums font-semibold text-ink truncate">
               {r.backup_key}
             </div>
-            <div className="text-[#526075] mt-0.5">
+            <div className="text-ink-3 mt-0.5">
               {r.provider === 'backblaze_b2' ? 'Backblaze B2' : 'Local Archive'} ·{' '}
               {(r.size_bytes / 1024).toFixed(1)} KB · {formatDateTime(r.created_at)} ·{' '}
               <span
@@ -104,7 +104,7 @@ const ExpandableBackupRow: React.FC<{
               a.remove();
               URL.revokeObjectURL(url);
             }}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-900/[0.1] bg-white text-[#334155] hover:bg-slate-50 shrink-0 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg border border-ink/[0.1] bg-surface text-ink-2 hover:bg-slate-50 shrink-0 cursor-pointer"
           >
             Download
           </button>
@@ -113,16 +113,16 @@ const ExpandableBackupRow: React.FC<{
 
       <ExpandableDrawer expanded={expanded}>
         <div className="px-3.5 pb-3 text-[11px]">
-          <div className="rounded-lg bg-[#F5F7FA] border border-slate-900/[0.05] p-2.5 space-y-1 text-[#526075]">
+          <div className="rounded-lg bg-canvas border border-ink/[0.05] p-2.5 space-y-1 text-ink-3">
             <div>
               Encryption:{' '}
-              <strong className="text-[#0B1220]">
+              <strong className="text-ink">
                 {r.encrypted ? 'AES-256-GCM Encrypted' : 'Unencrypted'}
               </strong>
               {r.verified_at ? ` · Verified ${formatDateTime(r.verified_at)}` : ''}
             </div>
             {r.checksum_sha256 && (
-              <div className="font-mono break-all text-[10.5px]">
+              <div className="tabular-nums break-all text-[10.5px]">
                 SHA-256: {r.checksum_sha256}
               </div>
             )}
@@ -330,11 +330,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-12">
-      {/* Frosted Header */}
-      <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] py-3.5">
+      {/* Page header */}
+      <div className="sticky top-[48px] md:top-0 z-20 bg-surface border-b border-ink/[0.07] py-3.5">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <h1 className="font-display text-lg font-bold text-[#0B1220]">Settings</h1>
-          <p className="text-xs text-[#526075]">
+          <h1 className="font-display text-lg font-bold text-ink">Settings</h1>
+          <p className="text-xs text-ink-3">
             Business profile, receipt printing, owner security, sync, and encrypted backups
           </p>
         </div>
@@ -343,16 +343,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       <div className="p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
         {/* Grouped Section 1: Business & Application */}
         <section className="space-y-2">
-          <h2 className="px-1 text-[11px] font-semibold text-[#526075] uppercase tracking-wider">
+          <h2 className="px-1 font-display text-[15px] font-semibold text-ink">
             Business &amp; Receipt Preferences
           </h2>
           <form
             onSubmit={handleSaveBusinessApp}
-            className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-6"
+            className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-6"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="settings-business-name" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-business-name" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                   Business Name
                 </label>
                 <input id="settings-business-name"
@@ -363,7 +363,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="settings-phone-number" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-phone-number" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                   Phone Number
                 </label>
                 <input id="settings-phone-number"
@@ -375,7 +375,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="settings-shop-address" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-shop-address" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                   Shop Address
                 </label>
                 <input id="settings-shop-address"
@@ -387,7 +387,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="settings-receipt-footer-message" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-receipt-footer-message" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                   Receipt Footer Message
                 </label>
                 <input id="settings-receipt-footer-message"
@@ -402,18 +402,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="pt-5 border-t border-slate-100 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                  <label htmlFor="settings-currency" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-currency" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                     Currency
                   </label>
                   <input id="settings-currency"
                     type="text"
                     value="PKR"
                     disabled
-                    className="w-full min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl bg-slate-100 text-[#526075]"
+                    className="w-full min-h-[40px] px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl bg-slate-100 text-ink-3"
                   />
                 </div>
                 <div>
-                  <label htmlFor="settings-default-items-view" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-default-items-view" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                     Default Items View
                   </label>
                   <select id="settings-default-items-view"
@@ -426,7 +426,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="settings-default-low-stock-alert" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-default-low-stock-alert" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                     Default Low-Stock Alert
                   </label>
                   <input id="settings-default-low-stock-alert"
@@ -435,11 +435,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     step="0.5"
                     value={defaultLowStock}
                     onChange={(e) => setDefaultLowStock(e.target.value)}
-                    className={`${inputCls} font-mono`}
+                    className={`${inputCls} tabular-nums`}
                   />
                 </div>
                 <div>
-                  <label htmlFor="settings-receipt-paper-size" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  <label htmlFor="settings-receipt-paper-size" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                     Receipt Paper Size
                   </label>
                   <select id="settings-receipt-paper-size"
@@ -459,10 +459,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   type="checkbox"
                   checked={allowOversell}
                   onChange={(e) => setAllowOversell(e.target.checked)}
-                  className="mt-0.5 w-5 h-5 rounded border-slate-300 text-[#0D6E6E] focus:ring-[#0D6E6E]"
+                  className="mt-0.5 w-5 h-5 rounded border-slate-300 text-brand-ink focus:ring-brand-ink"
                 />
-                <span className="text-xs text-[#526075] leading-relaxed">
-                  <strong className="text-[#0B1220]">Allow selling when stock is insufficient</strong>{' '}
+                <span className="text-xs text-ink-3 leading-relaxed">
+                  <strong className="text-ink">Allow selling when stock is insufficient</strong>{' '}
                   (Override). Disabled by default to prevent invalid negative inventory.
                 </span>
               </label>
@@ -473,7 +473,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-[42px] px-5 rounded-xl bg-[#0D6E6E] text-white text-sm font-semibold hover:bg-[#0A5A5A] disabled:opacity-50 active:scale-[0.985] transition-all shadow-[0_1px_4px_rgba(13,110,110,0.28)] cursor-pointer"
+                className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
               >
                 {saving ? 'Saving...' : 'Save Settings'}
               </button>
@@ -484,15 +484,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         {/* Grouped Section 2: Security & Active Sessions */}
         <section className="space-y-2">
           <div className="px-1 flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-[#0D6E6E]" />
-            <h2 className="text-[11px] font-semibold text-[#526075] uppercase tracking-wider">
+            <Shield className="w-3.5 h-3.5 text-brand-ink" />
+            <h2 className="font-display text-[15px] font-semibold text-ink">
               Security &amp; Active Sessions
             </h2>
           </div>
-          <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-5">
+          <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-5">
             <form onSubmit={handlePasswordChange} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
-                <label htmlFor="settings-current-password" className="block text-xs font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-current-password" className="block text-xs font-medium text-ink-2 mb-1.5">
                   Current Password
                 </label>
                 <input id="settings-current-password"
@@ -504,7 +504,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="settings-new-password" className="block text-xs font-medium text-[#334155] mb-1.5">
+                <label htmlFor="settings-new-password" className="block text-xs font-medium text-ink-2 mb-1.5">
                   New Password (8+ chars)
                 </label>
                 <input id="settings-new-password"
@@ -519,7 +519,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <button
                 type="submit"
                 disabled={!isOnline}
-                className="min-h-[40px] px-4 rounded-xl bg-[#0B1220] text-white text-xs sm:text-sm font-semibold hover:bg-[#1E293B] disabled:opacity-50 active:scale-[0.985] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-inverse text-on-inverse text-xs sm:text-sm font-semibold hover:bg-ink-2 disabled:opacity-50 active:scale-[0.985] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Update Password</span>
@@ -531,20 +531,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             {sessions.length > 0 && (
               <div className="pt-4 border-t border-slate-100 space-y-2.5">
-                <h3 className="text-[11px] font-semibold text-[#526075] uppercase tracking-wider">
+                <h3 className="text-[13px] font-semibold text-ink-2">
                   Active Owner Sessions
                 </h3>
-                <div className="divide-y divide-slate-100 border border-slate-900/[0.07] rounded-xl overflow-hidden">
+                <div className="divide-y divide-slate-100 border border-ink/[0.07] rounded-xl overflow-hidden">
                   {sessions.map((s) => (
                     <div key={s.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
                       <div>
-                        <div className="font-semibold text-[#0B1220]">
+                        <div className="font-semibold text-ink">
                           {s.device_label}
                           {s.is_current && (
-                            <span className="ml-2 text-[#0D6E6E] font-medium">· This device</span>
+                            <span className="ml-2 text-brand-ink font-medium">· This device</span>
                           )}
                         </div>
-                        <div className="text-[#526075] mt-0.5">
+                        <div className="text-ink-3 mt-0.5">
                           Last active: {formatDateTime(s.last_seen_at)} · IP {s.ip_address || 'local'}
                         </div>
                       </div>
@@ -570,26 +570,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <section className="space-y-2">
           <div className="px-1 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5 text-[#0D6E6E]" />
-              <h2 className="text-[11px] font-semibold text-[#526075] uppercase tracking-wider">
+              <Database className="w-3.5 h-3.5 text-brand-ink" />
+              <h2 className="font-display text-[15px] font-semibold text-ink">
                 Sync &amp; Encrypted Backups
               </h2>
             </div>
             <button
               type="button"
               onClick={onManualSync}
-              className="min-h-[36px] px-2 -mr-2 rounded-lg text-xs font-semibold text-[#0D6E6E] hover:bg-[#0D6E6E]/[0.06] flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[36px] px-2 -mr-2 rounded-lg text-xs font-semibold text-brand-ink hover:bg-brand/[0.06] flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Sync Now</span>
             </button>
           </div>
 
-          <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-5">
+          <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="bg-[#F5F7FA] border border-slate-900/[0.05] rounded-xl p-3.5">
-                <div className="text-[#526075]">Synchronization</div>
-                <div className="mt-1 font-semibold text-[#0B1220]">
+              <div className="bg-canvas border border-ink/[0.05] rounded-xl p-3.5">
+                <div className="text-ink-3">Synchronization</div>
+                <div className="mt-1 font-semibold text-ink">
                   {syncStatus === 'offline'
                     ? 'Offline (IndexedDB active)'
                     : pendingSyncCount > 0
@@ -597,28 +597,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       : 'Synchronized'}
                 </div>
                 {lastSyncedAt && (
-                  <div className="text-[#526075] mt-0.5">Last sync: {formatDateTime(lastSyncedAt)}</div>
+                  <div className="text-ink-3 mt-0.5">Last sync: {formatDateTime(lastSyncedAt)}</div>
                 )}
               </div>
 
-              <div className="bg-[#F5F7FA] border border-slate-900/[0.05] rounded-xl p-3.5">
-                <div className="text-[#526075]">Central Database</div>
-                <div className="mt-1 font-semibold text-[#0B1220]">
+              <div className="bg-canvas border border-ink/[0.05] rounded-xl p-3.5">
+                <div className="text-ink-3">Central Database</div>
+                <div className="mt-1 font-semibold text-ink">
                   {b2Info
                     ? `${b2Info.dbStats.products} products · ${b2Info.dbStats.bills} bills`
                     : 'Offline snapshot active'}
                 </div>
-                <div className="text-[#526075] mt-0.5">
+                <div className="text-ink-3 mt-0.5">
                   R2 Media: {b2Info?.r2Configured ? 'Configured' : 'Local uploads'}
                 </div>
               </div>
 
-              <div className="bg-[#F5F7FA] border border-slate-900/[0.05] rounded-xl p-3.5">
-                <div className="text-[#526075]">Backblaze B2 Backups</div>
-                <div className="mt-1 font-semibold text-[#0B1220]">
+              <div className="bg-canvas border border-ink/[0.05] rounded-xl p-3.5">
+                <div className="text-ink-3">Backblaze B2 Backups</div>
+                <div className="mt-1 font-semibold text-ink">
                   {b2Info?.b2Configured ? `Connected (${b2Info.b2BucketName})` : 'Credentials not set'}
                 </div>
-                <div className="text-[#526075] mt-0.5">
+                <div className="text-ink-3 mt-0.5">
                   Retention: {b2Info?.b2RetentionDays ?? 30} days · AES-256-GCM
                 </div>
               </div>
@@ -633,9 +633,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 {unresolvedConflicts.map((c) => (
                   <div
                     key={c.id}
-                    className="bg-white border border-amber-200 rounded-lg p-2.5 flex items-center justify-between gap-3 text-xs"
+                    className="bg-surface border border-amber-200 rounded-lg p-2.5 flex items-center justify-between gap-3 text-xs"
                   >
-                    <span className="text-[#334155]">{c.details}</span>
+                    <span className="text-ink-2">{c.details}</span>
                     <button
                       type="button"
                       onClick={() => onResolveConflict(c.id)}
@@ -649,8 +649,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             )}
 
             {!b2Info?.b2Configured && isOnline && (
-              <div className="rounded-xl border border-slate-900/[0.06] bg-[#F5F7FA] p-3.5 text-xs text-[#526075] leading-relaxed">
-                <strong className="text-[#0B1220]">Cloud backup is not set up.</strong> Encrypted backups saved on this
+              <div className="rounded-xl border border-ink/[0.06] bg-canvas p-3.5 text-xs text-ink-3 leading-relaxed">
+                <strong className="text-ink">Cloud backup is not set up.</strong> Encrypted backups saved on this
                 server are still available below. Setup steps for cloud backup are in the deployment guide.
               </div>
             )}
@@ -673,7 +673,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   type="button"
                   disabled={backupBusy || !isOnline}
                   onClick={() => handleRunBackup('b2')}
-                  className="min-h-[40px] px-4 rounded-xl bg-[#0D6E6E] text-white text-xs font-semibold hover:bg-[#0A5A5A] disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-strong disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
                   <HardDriveUpload className="w-4 h-4" />
                   <span>Backup to Backblaze B2</span>
@@ -683,13 +683,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 type="button"
                 disabled={backupBusy || !isOnline}
                 onClick={() => handleRunBackup('local')}
-                className="min-h-[40px] px-4 rounded-xl border border-slate-900/[0.1] bg-white text-[#334155] text-xs font-semibold hover:bg-slate-50 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl border border-ink/[0.1] bg-surface text-ink-2 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Create Encrypted Archive</span>
               </button>
 
-              <label className="min-h-[40px] px-3.5 rounded-xl border border-slate-900/[0.1] bg-white text-[#334155] text-xs font-medium hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer">
+              <label className="min-h-[40px] px-3.5 rounded-xl border border-ink/[0.1] bg-surface text-ink-2 text-xs font-medium hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer">
                 <span>Verify Archive</span>
                 <input
                   type="file"
@@ -719,7 +719,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
 
             {b2Info && b2Info.records.length > 0 && (
-              <div className="border border-slate-900/[0.07] rounded-xl overflow-hidden divide-y divide-slate-100">
+              <div className="border border-ink/[0.07] rounded-xl overflow-hidden divide-y divide-slate-100">
                 {b2Info.records.slice(0, 8).map((r) => (
                   <ExpandableBackupRow
                     key={r.id}

@@ -23,11 +23,17 @@ Every screen was exercised at 1440, 1024, 768, 390 and 360 px, and the API was t
 - **Filters reset or went stale:** Items and Analytics filters were lost whenever you switched section, and a remembered category or brand that no longer existed left an empty list while the dropdown said "All". Filters are now remembered for the tab and stale values are dropped.
 - **Analytics showed the wrong range:** after a failed or slow request the previous range's numbers stayed on screen, and a cleared or invalid custom date could crash the page. Results are now tied to their range, and the custom range is validated.
 
+## Professional pass (December 2026)
+- **Repository:** added a README and a design-system note; removed AI-tool leftovers (`public/assets/aistudio/`, `metadata.json`, AI Studio comments in `vite.config.ts`) so they no longer ship in the production bundle; stopped tracking the SQLite database files in `data/` (the folder was already in `.gitignore`).
+- **Colours:** every hard-coded hex colour is now a named token in `src/index.css`.
+- **Look:** removed blur and brand-coloured glow effects, replaced tracked all-caps labels with sentence-case headings, and fixed brand names being forced to capitals ("K&Ns", not "K&NS").
+- **Typography:** one typeface (Instrument Sans) with tabular figures replaces DM Sans and Plus Jakarta Sans.
+- **Analytics:** the sales chart now fills its panel, and the summary cards are the same height.
+- **Phones:** the Items filters sit in one scrolling row, and the search placeholder is no longer cut off.
+
 ## Still open (needs a decision)
 - A default owner account with a built-in password is created on a fresh database (`src/server/db.ts`), so the first-run setup screen never appears.
 - The Cloudflare Worker only serves health, bootstrap and image upload; login and the rest are not implemented there.
 - Reloading the page signs you out because the session token is only kept in memory.
 - Analytics still shows profit and margin.
 - Receipt numbers mix two formats: a random suffix when sold offline, a sequence number when created on the server.
-- No dark mode.
-- `public/assets/aistudio/` and `metadata.json` are AI-tool leftovers shipped with the app.

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -62,7 +62,7 @@ const ExpandableStatCard: React.FC<{
   valueClassName?: string;
   subline?: React.ReactNode;
   details: React.ReactNode;
-}> = ({ label, value, valueClassName = 'text-[#0B1220]', subline, details }) => {
+}> = ({ label, value, valueClassName = 'text-ink', subline, details }) => {
   const { expanded, togglePin, bindHover } = useDwellExpand(1200);
   return (
     <div
@@ -76,24 +76,25 @@ const ExpandableStatCard: React.FC<{
           togglePin();
         }
       }}
-      className={`bg-white border rounded-2xl p-4 transition-all cursor-pointer select-none ${
+      className={`bg-surface border rounded-xl p-4 transition-all cursor-pointer select-none ${
         expanded
-          ? 'border-slate-900/[0.15] shadow-[0_6px_18px_-6px_rgba(11,18,32,0.1)]'
-          : 'border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] hover:border-slate-900/[0.14]'
+          ? 'border-ink/[0.15] shadow-[0_6px_18px_-6px_rgba(11,18,32,0.1)]'
+          : 'border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] hover:border-ink/[0.14]'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="text-xs font-medium text-[#526075]">{label}</div>
+        <div className="text-xs font-medium text-ink-3">{label}</div>
         <ChevronDown
           className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-            expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+            expanded ? 'rotate-180 text-brand-ink' : ''
           }`}
         />
       </div>
-      <div className={`mt-1.5 text-2xl font-bold font-mono ${valueClassName}`}>{value}</div>
-      {subline && <div className="mt-1 text-xs text-[#526075]">{subline}</div>}
+      <div className={`mt-2 font-display text-[28px] leading-none font-bold ${valueClassName}`}>{value}</div>
+      {/* The subline row is always reserved so cards in one row stay the same height. */}
+      <div className="mt-2 text-xs text-ink-3 min-h-4">{subline}</div>
       <ExpandableDrawer expanded={expanded}>
-        <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-[#526075] space-y-1">
+        <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-ink-3 space-y-1">
           {details}
         </div>
       </ExpandableDrawer>
@@ -113,38 +114,38 @@ const StockAlertList: React.FC<{
   return (
     <section
       aria-label={title}
-      className="bg-white border border-slate-900/[0.07] rounded-2xl shadow-[0_1px_2px_rgba(11,18,32,0.03)] overflow-hidden"
+      className="bg-surface border border-ink/[0.07] rounded-2xl shadow-[0_1px_2px_rgba(11,18,32,0.03)] overflow-hidden"
     >
       <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h3 className={`text-[13px] font-semibold ${text}`}>{title}</h3>
-          <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full ${chip}`}>{items.length}</span>
+          <span className={`text-[11px] tabular-nums font-semibold px-2 py-0.5 rounded-full ${chip}`}>{items.length}</span>
         </div>
         {onViewItems && items.length > 0 && (
           <button
             type="button"
             onClick={onViewItems}
-            className="text-xs font-semibold text-[#0D6E6E] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-brand-ink hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             View in Items <ArrowRight className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-[#526075] p-5 text-center">{emptyText}</p>
+        <p className="text-sm text-ink-3 p-5 text-center">{emptyText}</p>
       ) : (
         <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
           {items.map((i) => (
             <li key={i.productId} className="px-4 py-2.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[13px] font-medium text-[#0B1220] truncate">{i.label}</div>
-                <div className="text-[11.5px] text-[#526075] font-mono truncate">{i.sku}</div>
+                <div className="text-[13px] font-medium text-ink truncate">{i.label}</div>
+                <div className="text-[11.5px] text-ink-3 font-mono truncate">{i.sku}</div>
               </div>
               <div className="text-right shrink-0">
-                <div className={`text-[13px] font-mono font-semibold ${text}`}>
+                <div className={`text-[13px] tabular-nums font-semibold ${text}`}>
                   {i.qty <= 0 ? 'Out' : `${formatQty(i.qty)} ${i.unit}`}
                 </div>
-                <div className="text-[11px] text-[#526075]">Reorder at {formatQty(i.threshold)}</div>
+                <div className="text-[11px] text-ink-3">Reorder at {formatQty(i.threshold)}</div>
               </div>
             </li>
           ))}
@@ -172,40 +173,40 @@ const ExpandableProductPerfRow: React.FC<{
         onClick={togglePin}
         className="w-full py-2.5 px-4 grid grid-cols-12 items-center gap-2 text-left text-xs cursor-pointer"
       >
-        <div className="col-span-5 font-medium text-[#0B1220] flex items-center gap-1.5 min-w-0">
+        <div className="col-span-5 font-medium text-ink flex items-center gap-1.5 min-w-0">
           <ChevronDown
             className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-              expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+              expanded ? 'rotate-180 text-brand-ink' : ''
             }`}
           />
           <span className="truncate">{p.productName}</span>
         </div>
-        <div className="col-span-2 text-right font-mono text-[#334155]">
+        <div className="col-span-2 text-right tabular-nums text-ink-2">
           {formatQty(p.qtySold)} {p.unit}
         </div>
-        <div className="col-span-3 text-right font-mono font-semibold text-[#0B1220]">
+        <div className="col-span-3 text-right tabular-nums font-semibold text-ink">
           {formatPkr(p.revenuePaisa)}
         </div>
-        <div className="col-span-2 text-right font-mono text-emerald-700 font-semibold">
+        <div className="col-span-2 text-right tabular-nums text-emerald-700 font-semibold">
           {formatPkr(p.grossProfitPaisa)}
         </div>
       </button>
       <ExpandableDrawer expanded={expanded}>
         <div className="px-4 pb-3">
-          <div className="rounded-xl bg-[#F5F7FA] border border-slate-900/[0.05] px-3 py-2 grid grid-cols-3 gap-2 text-[11px]">
+          <div className="rounded-xl bg-canvas border border-ink/[0.05] px-3 py-2 grid grid-cols-3 gap-2 text-[11px]">
             <div>
-              <span className="text-[#526075] block">Avg Selling Price</span>
-              <span className="font-mono font-semibold text-[#0B1220]">
+              <span className="text-ink-3 block">Avg Selling Price</span>
+              <span className="tabular-nums font-semibold text-ink">
                 {formatPkr(avgUnitPrice)} / {p.unit}
               </span>
             </div>
             <div>
-              <span className="text-[#526075] block">Gross Margin</span>
-              <span className="font-mono font-semibold text-emerald-700">{marginPct}%</span>
+              <span className="text-ink-3 block">Gross Margin</span>
+              <span className="tabular-nums font-semibold text-emerald-700">{marginPct}%</span>
             </div>
             <div>
-              <span className="text-[#526075] block">Share of Sales</span>
-              <span className="font-mono font-semibold text-[#0B1220]">{sharePct}%</span>
+              <span className="text-ink-3 block">Share of Sales</span>
+              <span className="tabular-nums font-semibold text-ink">{sharePct}%</span>
             </div>
           </div>
         </div>
@@ -229,26 +230,26 @@ const ExpandableCategoryRow: React.FC<{
         onClick={togglePin}
         className="w-full py-2.5 px-4 grid grid-cols-12 items-center gap-2 text-left text-xs cursor-pointer"
       >
-        <div className="col-span-6 font-medium text-[#0B1220] flex items-center gap-1.5 min-w-0">
+        <div className="col-span-6 font-medium text-ink flex items-center gap-1.5 min-w-0">
           <ChevronDown
             className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-              expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+              expanded ? 'rotate-180 text-brand-ink' : ''
             }`}
           />
           <span className="truncate">{c.categoryName}</span>
         </div>
-        <div className="col-span-3 text-right font-mono text-[#334155]">
+        <div className="col-span-3 text-right tabular-nums text-ink-2">
           {formatQty(c.qtySold)}
         </div>
-        <div className="col-span-3 text-right font-mono font-semibold text-[#0B1220]">
+        <div className="col-span-3 text-right tabular-nums font-semibold text-ink">
           {formatPkr(c.revenuePaisa)}
         </div>
       </button>
       <ExpandableDrawer expanded={expanded}>
         <div className="px-4 pb-3">
-          <div className="rounded-xl bg-[#F5F7FA] border border-slate-900/[0.05] px-3 py-2 flex items-center justify-between text-[11px]">
-            <span className="text-[#526075]">Revenue Contribution</span>
-            <span className="font-mono font-semibold text-[#0B1220]">{sharePct}% of period sales</span>
+          <div className="rounded-xl bg-canvas border border-ink/[0.05] px-3 py-2 flex items-center justify-between text-[11px]">
+            <span className="text-ink-3">Revenue Contribution</span>
+            <span className="tabular-nums font-semibold text-ink">{sharePct}% of period sales</span>
           </div>
         </div>
       </ExpandableDrawer>
@@ -264,9 +265,22 @@ const MetricBarChart: React.FC<{
   metricLabel: string;
 }> = ({ points, accentHex, hoverHex, emptyText, metricLabel }) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  // The chart is drawn at the real pixel width of its panel so it never letterboxes.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [measuredWidth, setMeasuredWidth] = useState(680);
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => setMeasuredWidth(Math.floor(el.clientWidth));
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [points.length]);
 
   if (points.length === 0) {
-    return <p className="text-sm text-[#526075] py-10 text-center">{emptyText}</p>;
+    return <p className="text-sm text-ink-3 py-10 text-center">{emptyText}</p>;
   }
 
   const maxVal = Math.max(100, ...points.map((p) => Math.max(0, p.primaryPaisa)));
@@ -275,7 +289,7 @@ const MetricBarChart: React.FC<{
       ? points[activeIndex]
       : points[points.length - 1];
 
-  const width = 680;
+  const width = Math.max(440, measuredWidth);
   const height = 220;
   const padLeft = 46;
   const padRight = 14;
@@ -290,25 +304,27 @@ const MetricBarChart: React.FC<{
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#F5F7FA] border border-slate-900/[0.05] text-xs">
-        <div className="flex items-center gap-2 text-[#526075]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-canvas border border-ink/[0.05] text-xs">
+        <div className="flex items-center gap-2 text-ink-3">
           <span
             className="w-2 h-2 rounded-full shrink-0"
             style={{ backgroundColor: accentHex }}
           />
-          <span className="font-mono font-medium text-[#0B1220]">{activePoint.date}</span>
+          <span className="tabular-nums font-medium text-ink">{activePoint.date}</span>
           <span>·</span>
           <span>{activePoint.secondaryLabel}</span>
         </div>
-        <div className="font-mono font-bold text-[#0B1220]">
+        <div className="tabular-nums font-bold text-ink">
           {metricLabel}: {formatPkr(activePoint.primaryPaisa)}
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto">
+      <div ref={wrapRef} className="w-full overflow-x-auto">
         <svg
+          width={width}
+          height={height}
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full min-w-[440px] h-[220px] select-none"
+          className="block select-none"
           role="img"
           aria-label={`${metricLabel} bar chart`}
           onMouseLeave={() => setActiveIndex(null)}
@@ -323,7 +339,7 @@ const MetricBarChart: React.FC<{
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke={ratio === 0 ? '#CBD5E1' : '#E2E8F0'}
+                  className={ratio === 0 ? 'stroke-slate-300' : 'stroke-slate-200'}
                   strokeDasharray={ratio === 0 ? undefined : '3 3'}
                   strokeWidth="1"
                 />
@@ -331,9 +347,9 @@ const MetricBarChart: React.FC<{
                   x={padLeft - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#64748B"
+                  className="fill-slate-500"
                   fontSize="11"
-                  fontFamily="var(--font-mono)"
+                  fontFamily="var(--tabular-nums)"
                 >
                   {formatCompactPkr(val)}
                 </text>
@@ -373,7 +389,7 @@ const MetricBarChart: React.FC<{
                   width={barW}
                   height={barH}
                   rx={4}
-                  fill={isActive ? hoverHex : accentHex}
+                  style={{ fill: isActive ? hoverHex : accentHex }}
                   opacity={activeIndex !== null && !isActive ? 0.55 : 1}
                 />
                 {showXLabel && (
@@ -381,10 +397,10 @@ const MetricBarChart: React.FC<{
                     x={xCenter}
                     y={height - 8}
                     textAnchor="middle"
-                    fill={isActive ? '#0B1220' : '#64748B'}
+                    className={isActive ? 'fill-ink' : 'fill-slate-500'}
                     fontWeight={isActive ? '600' : '400'}
                     fontSize="11"
-                    fontFamily="var(--font-mono)"
+                    fontFamily="var(--tabular-nums)"
                   >
                     {pt.date.slice(5)}
                   </text>
@@ -569,12 +585,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
-      {/* Frosted Header & Date Filter Bar */}
-      <div className="sticky top-[48px] md:top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-900/[0.07] px-4 sm:px-[max(1.5rem,calc((100%_-_72rem)/2_+_1.5rem))] py-3.5 space-y-3">
+      {/* Analytics header and date filter */}
+      <div className="sticky top-[48px] md:top-0 z-20 bg-surface border-b border-ink/[0.07] px-4 sm:px-[max(1.5rem,calc((100%_-_72rem)/2_+_1.5rem))] py-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-lg font-bold text-[#0B1220]">Analytics</h1>
-            <p className="text-xs text-[#526075]">
+            <h1 className="font-display text-lg font-bold text-ink">Analytics</h1>
+            <p className="text-xs text-ink-3">
               {serverAnalytics
                 ? 'Calculated from synchronized server transactions'
                 : pendingSyncCount > 0
@@ -587,7 +603,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             type="button"
             onClick={handleExportAllHistory}
             disabled={exporting}
-            className="min-h-[40px] px-4 rounded-xl bg-[#0D6E6E] text-white text-xs sm:text-[13px] font-semibold hover:bg-[#0A5A5A] disabled:opacity-50 active:scale-[0.985] transition-all flex items-center gap-2 whitespace-nowrap shadow-[0_1px_4px_rgba(13,110,110,0.3)] cursor-pointer"
+            className="min-h-[40px] px-4 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all flex items-center gap-2 whitespace-nowrap shadow-xs cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 shrink-0" />
             <span>{exporting ? 'Generating XLSX...' : 'Export History (.xlsx)'}</span>
@@ -595,14 +611,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         </div>
 
         {exportNote && (
-          <div className="text-xs text-[#0D6E6E] bg-teal-50 border border-teal-200/80 rounded-xl px-3.5 py-2 flex items-center gap-2">
+          <div className="text-xs text-brand-ink bg-teal-50 border border-teal-200/80 rounded-xl px-3.5 py-2 flex items-center gap-2">
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>{exportNote}</span>
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-0.5 p-0.5 bg-[#EDF1F6] rounded-xl">
+          <div className="flex flex-wrap items-center gap-0.5 p-0.5 bg-rail rounded-xl">
             {(
               [
                 { id: 'today', label: 'Today' },
@@ -619,8 +635,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 onClick={() => setPreset(p.id)}
                 className={`min-h-[30px] px-2.5 rounded-[9px] text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                   preset === p.id
-                    ? 'bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.06)]'
-                    : 'text-[#526075] hover:text-[#0B1220]'
+                    ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(11,18,32,0.06)]'
+                    : 'text-ink-3 hover:text-ink'
                 }`}
               >
                 {p.label}
@@ -634,14 +650,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="min-h-[34px] px-2.5 border border-slate-900/[0.1] rounded-lg bg-white text-[#0B1220]"
+                className="min-h-[34px] px-2.5 border border-ink/[0.1] rounded-lg bg-surface text-ink"
               />
-              <span className="text-[#526075]">to</span>
+              <span className="text-ink-3">to</span>
               <input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="min-h-[34px] px-2.5 border border-slate-900/[0.1] rounded-lg bg-white text-[#0B1220]"
+                className="min-h-[34px] px-2.5 border border-ink/[0.1] rounded-lg bg-surface text-ink"
               />
             </div>
           )}
@@ -662,8 +678,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               onClick={() => setTab(t.id)}
               className={`min-h-[34px] px-3.5 rounded-xl text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer ${
                 tab === t.id
-                  ? 'bg-[#0B1220] text-white shadow-xs'
-                  : 'text-[#526075] hover:bg-[#EDF1F6] hover:text-[#0B1220]'
+                  ? 'bg-inverse text-on-inverse shadow-xs'
+                  : 'text-ink-3 hover:bg-rail hover:text-ink'
               }`}
             >
               {t.label}
@@ -681,8 +697,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 value={formatPkr(data.salesOverview.totalSalesPaisa)}
                 details={
                   <>
-                    <div>Average bill: <span className="font-mono font-semibold text-[#0B1220]">{formatPkr(avgBillPaisa)}</span></div>
-                    <div>Discounts applied: <span className="font-mono">{formatPkr(data.profitOverview.discountsPaisa)}</span></div>
+                    <div>Average bill: <span className="tabular-nums font-semibold text-ink">{formatPkr(avgBillPaisa)}</span></div>
+                    <div>Discounts applied: <span className="tabular-nums">{formatPkr(data.profitOverview.discountsPaisa)}</span></div>
                   </>
                 }
               />
@@ -696,8 +712,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 }
                 details={
                   <>
-                    <div>Active days in period: <span className="font-mono font-semibold text-[#0B1220]">{data.salesOverview.salesOverTime.length}</span></div>
-                    <div>Voided bills: <span className="font-mono">{data.salesOverview.voidedCount}</span></div>
+                    <div>Active days in period: <span className="tabular-nums font-semibold text-ink">{data.salesOverview.salesOverTime.length}</span></div>
+                    <div>Voided bills: <span className="tabular-nums">{data.salesOverview.voidedCount}</span></div>
                   </>
                 }
               />
@@ -706,24 +722,24 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 value={formatQty(data.salesOverview.itemsSoldQty)}
                 details={
                   <>
-                    <div>Avg units per bill: <span className="font-mono font-semibold text-[#0B1220]">{data.salesOverview.billCount > 0 ? formatQty(data.salesOverview.itemsSoldQty / data.salesOverview.billCount) : '0'}</span></div>
-                    <div>Distinct products sold: <span className="font-mono">{data.productPerformance.bestSelling.length}</span></div>
+                    <div>Avg units per bill: <span className="tabular-nums font-semibold text-ink">{data.salesOverview.billCount > 0 ? formatQty(data.salesOverview.itemsSoldQty / data.salesOverview.billCount) : '0'}</span></div>
+                    <div>Distinct products sold: <span className="tabular-nums">{data.productPerformance.bestSelling.length}</span></div>
                   </>
                 }
               />
             </div>
 
-            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
+            <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="font-display text-sm font-bold text-[#0B1220]">Sales Over Time</h2>
-                  <p className="text-xs text-[#526075] mt-0.5">Daily net bill totals (hover or tap bars to inspect)</p>
+                  <h2 className="font-display text-sm font-bold text-ink">Sales Over Time</h2>
+                  <p className="text-xs text-ink-3 mt-0.5">Daily net bill totals (hover or tap bars to inspect)</p>
                 </div>
               </div>
               <MetricBarChart
                 points={salesChartPoints}
-                accentHex="#0D6E6E"
-                hoverHex="#0A5A5A"
+                accentHex="var(--c-brand)"
+                hoverHex="var(--c-brand-strong)"
                 emptyText="No completed sales recorded in this date range."
                 metricLabel="Sales"
               />
@@ -733,8 +749,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
         {tab === 'profit' && (
           <>
-            <div className="rounded-2xl border border-slate-900/[0.07] bg-white px-4 py-3 flex items-start gap-2.5 text-xs text-[#334155]">
-              <Info className="w-4 h-4 text-[#0D6E6E] shrink-0 mt-0.5" />
+            <div className="rounded-2xl border border-ink/[0.07] bg-surface px-4 py-3 flex items-start gap-2.5 text-xs text-ink-2">
+              <Info className="w-4 h-4 text-brand-ink shrink-0 mt-0.5" />
               <span className="leading-relaxed">
                 <strong>Gross Profit Notice:</strong> Calculated strictly from each bill item&apos;s
                 recorded purchase cost at the time of sale. Gross profit is not net profit—operating
@@ -747,7 +763,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 label="Gross Profit"
                 value={formatPkr(data.profitOverview.grossProfitPaisa)}
                 valueClassName={data.profitOverview.grossProfitPaisa >= 0 ? 'text-emerald-700' : 'text-red-700'}
-                subline={<span className="font-mono">Margin: {data.profitOverview.grossMarginPercent}%</span>}
+                subline={<span className="tabular-nums">Margin: {data.profitOverview.grossMarginPercent}%</span>}
                 details={
                   <div>Revenue minus COGS across {data.salesOverview.billCount} completed bill(s).</div>
                 }
@@ -775,17 +791,17 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               />
             </div>
 
-            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
+            <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
-                <TrendingUp className="w-4 h-4 text-[#0D6E6E]" />
-                <h2 className="font-display text-sm font-bold text-[#0B1220]">
+                <TrendingUp className="w-4 h-4 text-brand-ink" />
+                <h2 className="font-display text-sm font-bold text-ink">
                   Gross Profit Over Time
                 </h2>
               </div>
               <MetricBarChart
                 points={profitChartPoints}
-                accentHex="#059669"
-                hoverHex="#047857"
+                accentHex="var(--color-emerald-600, #059669)"
+                hoverHex="var(--color-emerald-700, #047857)"
                 emptyText="No completed sales in this date range to calculate gross profit."
                 metricLabel="Gross Profit"
               />
@@ -795,18 +811,18 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
         {tab === 'products' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
+            <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
               <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-[#0B1220]">
+                <h2 className="font-display text-sm font-bold text-ink">
                   Best-Selling Products
                 </h2>
-                <span className="text-[11px] text-[#526075]">Hover or click row</span>
+                <span className="text-[11px] text-ink-3">Hover or click row</span>
               </div>
               {data.productPerformance.bestSelling.length === 0 ? (
-                <p className="text-sm text-[#526075] p-6 text-center">No sales recorded in range.</p>
+                <p className="text-sm text-ink-3 p-6 text-center">No sales recorded in range.</p>
               ) : (
                 <div>
-                  <div className="bg-[#F8FAFC] border-b border-slate-100 px-4 py-2 grid grid-cols-12 gap-2 text-[11px] uppercase tracking-wider font-semibold text-[#526075]">
+                  <div className="bg-subtle border-b border-slate-100 px-4 py-2 grid grid-cols-12 gap-2 text-[11px] font-semibold text-ink-3">
                     <div className="col-span-5">Product</div>
                     <div className="col-span-2 text-right">Qty</div>
                     <div className="col-span-3 text-right">Revenue</div>
@@ -825,16 +841,16 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               )}
             </div>
 
-            <div className="bg-white border border-slate-900/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
+            <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
               <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-[#0B1220]">Top Categories</h2>
-                <span className="text-[11px] text-[#526075]">Hover or click row</span>
+                <h2 className="font-display text-sm font-bold text-ink">Top Categories</h2>
+                <span className="text-[11px] text-ink-3">Hover or click row</span>
               </div>
               {data.productPerformance.topCategories.length === 0 ? (
-                <p className="text-sm text-[#526075] p-6 text-center">No category sales in range.</p>
+                <p className="text-sm text-ink-3 p-6 text-center">No category sales in range.</p>
               ) : (
                 <div>
-                  <div className="bg-[#F8FAFC] border-b border-slate-100 px-4 py-2 grid grid-cols-12 gap-2 text-[11px] uppercase tracking-wider font-semibold text-[#526075]">
+                  <div className="bg-subtle border-b border-slate-100 px-4 py-2 grid grid-cols-12 gap-2 text-[11px] font-semibold text-ink-3">
                     <div className="col-span-6">Category</div>
                     <div className="col-span-3 text-right">Qty Sold</div>
                     <div className="col-span-3 text-right">Revenue</div>
@@ -871,7 +887,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     : undefined
                 }
                 details={
-                  <div>Total catalog items: <span className="font-mono font-semibold text-[#0B1220]">{data.inventoryOverview.activeProducts + data.inventoryOverview.inactiveProducts}</span></div>
+                  <div>Total catalog items: <span className="tabular-nums font-semibold text-ink">{data.inventoryOverview.activeProducts + data.inventoryOverview.inactiveProducts}</span></div>
                 }
               />
 
@@ -906,11 +922,11 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <ExpandableStatCard
                 label="Inventory Cost Value"
                 value={formatPkr(data.inventoryOverview.inventoryCostValuePaisa)}
-                subline={<span className="font-mono">Retail: {formatPkr(data.inventoryOverview.inventoryRetailValuePaisa)}</span>}
+                subline={<span className="tabular-nums">Retail: {formatPkr(data.inventoryOverview.inventoryRetailValuePaisa)}</span>}
                 details={
                   <div>
                     Potential gross margin on hand:{' '}
-                    <span className="font-mono font-semibold text-emerald-700">
+                    <span className="tabular-nums font-semibold text-emerald-700">
                       {formatPkr(
                         Math.max(
                           0,

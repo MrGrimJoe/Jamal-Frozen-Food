@@ -75,12 +75,12 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   };
 
   return (
-    <ModalFrame onClose={onClose} label="Manage categories" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-lg bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[85vh]">
+    <ModalFrame onClose={onClose} label="Manage categories" className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+      <div className="w-full max-w-lg bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[85vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-[#0B1220]">Manage Categories</h2>
-            <p className="text-xs text-[#526075] mt-0.5">
+            <h2 className="font-display text-base font-bold text-ink">Manage Categories</h2>
+            <p className="text-xs text-ink-3 mt-0.5">
               Create, rename, or deactivate unused product categories
             </p>
           </div>
@@ -101,12 +101,12 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="New category name (e.g. Chicken Nuggets)"
-              className="flex-1 min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-[#F5F7FA] text-[#0B1220] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E]"
+              className="flex-1 min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-canvas text-ink focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink"
             />
             <button
               type="submit"
               disabled={busy || !newName.trim()}
-              className="min-h-[40px] px-4 rounded-xl bg-[#0D6E6E] text-white text-sm font-semibold hover:bg-[#0A5A5A] disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add</span>
@@ -120,29 +120,29 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
           )}
 
           {categories.length === 0 ? (
-            <p className="text-sm text-[#526075] text-center py-6">
+            <p className="text-sm text-ink-3 text-center py-6">
               No categories yet. Add your first frozen food category above.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 border border-slate-900/[0.07] rounded-xl overflow-hidden">
+            <div className="divide-y divide-slate-100 border border-ink/[0.07] rounded-xl overflow-hidden">
               {categories.map((cat) => {
                 const activeCount = countActiveInCategory(cat.id);
                 const isEditing = editingId === cat.id;
                 return (
-                  <div key={cat.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-white">
+                  <div key={cat.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-surface">
                     {isEditing ? (
                       <div className="flex items-center gap-2 flex-1">
                         <input
                           type="text"
                           value={editingName}
                           onChange={(e) => setEditingName(e.target.value)}
-                          className="flex-1 px-2.5 py-1.5 text-sm border border-[#0D6E6E] rounded-lg focus:outline-none"
+                          className="flex-1 px-2.5 py-1.5 text-sm border border-brand-ink rounded-lg focus:outline-none"
                           autoFocus
                         />
                         <button
                           type="button"
                           onClick={() => handleRename(cat)}
-                          className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-[#0D6E6E] text-white cursor-pointer"
+                          className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-brand text-white cursor-pointer"
                           aria-label="Save category name"
                         >
                           <Check className="w-4 h-4" />
@@ -150,7 +150,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-[#526075] cursor-pointer"
+                          className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-ink-3 cursor-pointer"
                           aria-label="Cancel rename"
                         >
                           <X className="w-4 h-4" />
@@ -161,12 +161,12 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
                         <div className="min-w-0">
                           <div
                             className={`text-sm font-medium truncate ${
-                              cat.is_active ? 'text-[#0B1220]' : 'text-slate-400 line-through'
+                              cat.is_active ? 'text-ink' : 'text-slate-400 line-through'
                             }`}
                           >
                             {cat.name}
                           </div>
-                          <div className="text-xs text-[#526075]">
+                          <div className="text-xs text-ink-3">
                             {activeCount} active item{activeCount === 1 ? '' : 's'} ·{' '}
                             {cat.is_active ? 'Active' : 'Inactive'}
                           </div>
@@ -179,7 +179,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
                               setEditingName(cat.name);
                             }}
                             title="Rename category"
-                            className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#0B1220] cursor-pointer"
+                            className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-ink cursor-pointer"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -190,7 +190,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
                             className={`min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg cursor-pointer ${
                               cat.is_active
                                 ? 'text-slate-500 hover:bg-red-50 hover:text-red-700'
-                                : 'text-[#0D6E6E] hover:bg-teal-50'
+                                : 'text-brand-ink hover:bg-teal-50'
                             }`}
                           >
                             <Power className="w-4 h-4" />

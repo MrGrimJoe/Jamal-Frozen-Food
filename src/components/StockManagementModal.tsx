@@ -32,7 +32,7 @@ interface StockManagementModalProps {
 }
 
 const inputCls =
-  'w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-[#F5F7FA] text-[#0B1220] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all';
+  'w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-canvas text-ink placeholder:text-slate-400 focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all';
 
 const ExpandableReceiptRow: React.FC<{
   receipt: StockReceiptWithItems;
@@ -49,43 +49,43 @@ const ExpandableReceiptRow: React.FC<{
         <div className="flex items-center gap-2 min-w-0">
           <ChevronDown
             className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-              expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+              expanded ? 'rotate-180 text-brand-ink' : ''
             }`}
           />
           <div className="min-w-0">
-            <div className="font-semibold text-[#0B1220] font-mono">
+            <div className="font-semibold text-ink tabular-nums">
               {sr.receipt_ref}
               {sr.pending_sync && (
                 <span className="ml-2 text-amber-700 font-sans">· Pending sync</span>
               )}
             </div>
-            <div className="text-[#526075] truncate mt-0.5">
+            <div className="text-ink-3 truncate mt-0.5">
               {sr.supplier_name || 'No supplier'} · {formatDateTime(sr.received_at)}
             </div>
           </div>
         </div>
-        <div className="text-right font-mono font-medium text-[#0B1220] shrink-0">
+        <div className="text-right tabular-nums font-medium text-ink shrink-0">
           {formatPkr(sr.total_cost_paisa)}
         </div>
       </button>
       <ExpandableDrawer expanded={expanded}>
         <div className="px-3.5 pb-3 text-[11px]">
-          <div className="rounded-lg bg-[#F5F7FA] border border-slate-900/[0.05] p-2.5 space-y-1.5">
+          <div className="rounded-lg bg-canvas border border-ink/[0.05] p-2.5 space-y-1.5">
             {sr.items.map((it) => {
               const pFound = products.find((p) => p.id === it.product_id);
               const pName = pFound ? productLabel(pFound) : it.product_id;
               return (
                 <div key={it.id} className="flex justify-between gap-2">
-                  <span className="font-medium text-[#0B1220] truncate">
+                  <span className="font-medium text-ink truncate">
                     {pName} ({formatQty(it.qty)} × {formatPkr(it.unit_cost_paisa)})
                   </span>
-                  <span className="font-mono text-[#0B1220] shrink-0">
+                  <span className="tabular-nums text-ink shrink-0">
                     {formatPkr(it.line_cost_paisa)}
                   </span>
                 </div>
               );
             })}
-            {sr.notes && <div className="text-[#526075] pt-1 border-t border-slate-200/70">Notes: {sr.notes}</div>}
+            {sr.notes && <div className="text-ink-3 pt-1 border-t border-slate-200/70">Notes: {sr.notes}</div>}
           </div>
         </div>
       </ExpandableDrawer>
@@ -105,20 +105,20 @@ const ExpandableMovementRow: React.FC<{
         onClick={togglePin}
         className="w-full py-2.5 px-3 grid grid-cols-12 items-center gap-2 text-left text-xs cursor-pointer"
       >
-        <div className="col-span-4 sm:col-span-3 flex items-center gap-1.5 text-[#526075] whitespace-nowrap">
+        <div className="col-span-4 sm:col-span-3 flex items-center gap-1.5 text-ink-3 whitespace-nowrap">
           <ChevronDown
             className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-              expanded ? 'rotate-180 text-[#0D6E6E]' : ''
+              expanded ? 'rotate-180 text-brand-ink' : ''
             }`}
           />
           <span className="truncate">{formatDateTime(m.created_at)}</span>
         </div>
-        <div className="col-span-4 font-medium text-[#0B1220] truncate">{productName}</div>
-        <div className="hidden sm:block sm:col-span-2 text-[#334155] capitalize truncate">
+        <div className="col-span-4 font-medium text-ink truncate">{productName}</div>
+        <div className="hidden sm:block sm:col-span-2 text-ink-2 capitalize truncate">
           {m.movement_type.replace('_', ' ')}
         </div>
         <div
-          className={`col-span-4 sm:col-span-3 font-mono font-semibold text-right whitespace-nowrap ${
+          className={`col-span-4 sm:col-span-3 tabular-nums font-semibold text-right whitespace-nowrap ${
             m.qty_change >= 0 ? 'text-emerald-700' : 'text-red-700'
           }`}
         >
@@ -128,11 +128,11 @@ const ExpandableMovementRow: React.FC<{
       </button>
       <ExpandableDrawer expanded={expanded}>
         <div className="px-3 pb-2.5 text-[11px]">
-          <div className="rounded-lg bg-[#F5F7FA] border border-slate-900/[0.05] px-3 py-2 flex flex-wrap justify-between gap-2 text-[#526075]">
+          <div className="rounded-lg bg-canvas border border-ink/[0.05] px-3 py-2 flex flex-wrap justify-between gap-2 text-ink-3">
             <span>
-              Reason: <strong className="text-[#0B1220]">{m.reason || '—'}</strong>
+              Reason: <strong className="text-ink">{m.reason || '—'}</strong>
             </span>
-            <span className="font-mono">
+            <span className="tabular-nums">
               Type: {m.movement_type.replace('_', ' ')}
               {m.reference_id ? ` · Ref ${m.reference_id.slice(0, 8)}` : ''}
             </span>
@@ -269,12 +269,12 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
     : movements;
 
   return (
-    <ModalFrame onClose={onClose} label="Stock management" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3 sm:p-4">
-      <div className="w-full max-w-3xl bg-white border border-slate-900/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[90vh]">
+    <ModalFrame onClose={onClose} label="Stock management" className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4">
+      <div className="w-full max-w-3xl bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-base font-bold text-[#0B1220]">Stock Management</h2>
-            <p className="text-xs text-[#526075] mt-0.5">
+            <h2 className="font-display text-base font-bold text-ink">Stock Management</h2>
+            <p className="text-xs text-ink-3 mt-0.5">
               Receive supplier deliveries, record damaged/expired items, and audit stock movements
             </p>
           </div>
@@ -288,8 +288,8 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
           </button>
         </div>
 
-        <div className="px-5 py-2.5 border-b border-slate-100 bg-[#F8FAFC]">
-          <div className="inline-flex items-center gap-0.5 p-0.5 bg-[#EDF1F6] rounded-xl overflow-x-auto max-w-full">
+        <div className="px-5 py-2.5 border-b border-slate-100 bg-subtle">
+          <div className="inline-flex items-center gap-0.5 p-0.5 bg-rail rounded-xl overflow-x-auto max-w-full">
             {[
               { id: 'receive' as const, label: 'Receive Stock', icon: ArrowDownCircle },
               { id: 'adjust' as const, label: 'Stock Adjustment', icon: ClipboardEdit },
@@ -308,8 +308,8 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   }}
                   className={`min-h-[32px] px-3 rounded-[9px] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-white text-[#0B1220] shadow-[0_1px_2px_rgba(11,18,32,0.06)]'
-                      : 'text-[#526075] hover:text-[#0B1220]'
+                      ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(11,18,32,0.06)]'
+                      : 'text-ink-3 hover:text-ink'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -335,13 +335,13 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
           {tab === 'receive' && (
             <div className="space-y-6">
               {products.length === 0 ? (
-                <p className="text-sm text-[#526075] py-6 text-center">
+                <p className="text-sm text-ink-3 py-6 text-center">
                   Add a product first before receiving stock.
                 </p>
               ) : (
                 <form onSubmit={submitReceive} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
-                    <label htmlFor="stock-product" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-product" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                       Product *
                     </label>
                     <ProductPicker
@@ -355,7 +355,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor="stock-incoming-quantity" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-incoming-quantity" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                       Incoming Quantity *
                     </label>
                     <input id="stock-incoming-quantity"
@@ -365,13 +365,13 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                       value={recQty}
                       onChange={(e) => setRecQty(e.target.value)}
                       placeholder="e.g. 25"
-                      className={`${inputCls} font-mono`}
+                      className={`${inputCls} tabular-nums`}
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="stock-purchase-cost-per-unit" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-purchase-cost-per-unit" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                       Purchase Cost per Unit (PKR) *
                     </label>
                     <input id="stock-purchase-cost-per-unit"
@@ -380,13 +380,13 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                       min="0"
                       value={recCostPkr}
                       onChange={(e) => setRecCostPkr(e.target.value)}
-                      className={`${inputCls} font-mono`}
+                      className={`${inputCls} tabular-nums`}
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="stock-received-date-amp-time" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-received-date-amp-time" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                       Received Date &amp; Time
                     </label>
                     <input id="stock-received-date-amp-time"
@@ -398,7 +398,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor="stock-supplier-name" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-supplier-name" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                       Supplier Name (Optional)
                     </label>
                     <input id="stock-supplier-name"
@@ -411,7 +411,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label htmlFor="stock-notes" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                    <label htmlFor="stock-notes" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                       Notes (Optional)
                     </label>
                     <input id="stock-notes"
@@ -427,7 +427,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="min-h-[42px] px-5 rounded-xl bg-[#0D6E6E] text-white text-sm font-semibold hover:bg-[#0A5A5A] disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
+                      className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
                     >
                       {busy ? 'Saving...' : 'Save Stock Receipt'}
                     </button>
@@ -437,10 +437,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
 
               {stockReceipts.length > 0 && (
                 <div className="pt-4 border-t border-slate-100">
-                  <h3 className="text-[11px] font-semibold text-[#526075] uppercase tracking-wider mb-2.5">
+                  <h3 className="text-[13px] font-semibold text-ink-2 mb-2.5">
                     Recent Stock Receipts
                   </h3>
-                  <div className="divide-y divide-slate-100 border border-slate-900/[0.07] rounded-xl overflow-hidden">
+                  <div className="divide-y divide-slate-100 border border-ink/[0.07] rounded-xl overflow-hidden">
                     {stockReceipts.slice(0, 8).map((sr) => (
                       <ExpandableReceiptRow key={sr.id} receipt={sr} products={products} />
                     ))}
@@ -453,7 +453,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
           {tab === 'adjust' && (
             <form onSubmit={submitAdjust} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label htmlFor="stock-product-2" className="block text-[13px] font-medium text-[#334155] mb-1.5">Product *</label>
+                <label htmlFor="stock-product-2" className="block text-[13px] font-medium text-ink-2 mb-1.5">Product *</label>
                 <ProductPicker
                   id="stock-product-2"
                   products={products}
@@ -465,7 +465,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
               </div>
 
               <div>
-                <label htmlFor="stock-adjustment-type" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="stock-adjustment-type" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                   Adjustment Type
                 </label>
                 <select id="stock-adjustment-type"
@@ -485,14 +485,14 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label className="block text-[13px] font-medium text-ink-2 mb-1.5">
                   Direction &amp; Quantity *
                 </label>
                 <div className="flex gap-2">
                   <select
                     value={adjDirection}
                     onChange={(e) => setAdjDirection(e.target.value as 'add' | 'remove')}
-                    className="min-h-[40px] px-2.5 py-2 text-sm border border-slate-300/80 rounded-xl bg-[#F5F7FA] text-[#0B1220]"
+                    className="min-h-[40px] px-2.5 py-2 text-sm border border-slate-300/80 rounded-xl bg-canvas text-ink"
                   >
                     <option value="remove">Deduct (-)</option>
                     <option value="add">Add (+)</option>
@@ -504,14 +504,14 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                     value={adjQty}
                     onChange={(e) => setAdjQty(e.target.value)}
                     placeholder="Qty"
-                    className={`${inputCls} font-mono flex-1`}
+                    className={`${inputCls} tabular-nums flex-1`}
                     required
                   />
                 </div>
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="stock-reason" className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                <label htmlFor="stock-reason" className="block text-[13px] font-medium text-ink-2 mb-1.5">
                   Reason (Required) *
                 </label>
                 <input id="stock-reason"
@@ -528,7 +528,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[42px] px-5 rounded-xl bg-[#0B1220] text-white text-sm font-semibold hover:bg-[#1E293B] disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
+                  className="min-h-[42px] px-5 rounded-xl bg-inverse text-on-inverse text-sm font-semibold hover:bg-ink-2 disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
                 >
                   {busy ? 'Recording...' : 'Record Stock Adjustment'}
                 </button>
@@ -546,18 +546,18 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   allLabel="All Products"
                   className="w-full sm:w-80"
                 />
-                <span className="text-xs text-[#526075] font-mono shrink-0">
+                <span className="text-xs text-ink-3 tabular-nums shrink-0">
                   {filteredMovements.length} records
                 </span>
               </div>
 
               {filteredMovements.length === 0 ? (
-                <p className="text-sm text-[#526075] py-8 text-center">
+                <p className="text-sm text-ink-3 py-8 text-center">
                   No stock movements recorded yet.
                 </p>
               ) : (
-                <div className="border border-slate-900/[0.07] rounded-xl overflow-hidden">
-                  <div className="bg-[#F8FAFC] border-b border-slate-100 py-2.5 px-3 grid grid-cols-12 gap-2 text-[11px] uppercase tracking-wider font-semibold text-[#526075]">
+                <div className="border border-ink/[0.07] rounded-xl overflow-hidden">
+                  <div className="bg-subtle border-b border-slate-100 py-2.5 px-3 grid grid-cols-12 gap-2 text-[11px] font-semibold text-ink-3">
                     <div className="col-span-4 sm:col-span-3">Date &amp; Time</div>
                     <div className="col-span-4">Product</div>
                     <div className="hidden sm:block sm:col-span-2">Type</div>

@@ -70,21 +70,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] flex flex-col items-center justify-center p-5">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-5">
       <div className="w-full max-w-[360px]">
         <div className="flex flex-col items-center text-center mb-7">
-          <div className="w-14 h-14 rounded-2xl bg-[#0D6E6E] shadow-[0_8px_20px_-6px_rgba(13,110,110,0.45)] flex items-center justify-center mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-brand shadow-xs flex items-center justify-center mb-4">
             <img src="/icon.svg" alt="Jamal Frozen Food" className="w-9 h-9" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-[#0B1220] tracking-tight">
+          <h1 className="font-display text-2xl font-bold text-ink tracking-tight">
             Jamal Frozen Food
           </h1>
-          <p className="mt-1 text-[13px] text-[#526075]">
+          <p className="mt-1 text-[13px] text-ink-3">
             Point of Sale &amp; Inventory
           </p>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md rounded-2xl p-6 shadow-[0_1px_3px_rgba(11,18,32,0.05),0_12px_32px_-12px_rgba(11,18,32,0.08)] border border-slate-900/[0.07]">
+        <div className="bg-surface rounded-2xl p-6 shadow-[0_1px_3px_rgba(11,18,32,0.05),0_12px_32px_-12px_rgba(11,18,32,0.08)] border border-ink/[0.07]">
           {!isOnline && (
             <div className="mb-4 flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 text-xs text-amber-900">
               <WifiOff className="w-3.5 h-3.5 shrink-0 text-amber-700" />
@@ -96,7 +96,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <div>
               <label
                 htmlFor="owner-password"
-                className="block text-[13px] font-medium text-[#334155] mb-1.5"
+                className="block text-[13px] font-medium text-ink-2 mb-1.5"
               >
                 Password
               </label>
@@ -110,7 +110,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   autoComplete="current-password"
                   autoFocus
                   placeholder="Enter password"
-                  className="w-full min-h-[44px] pl-10 pr-3.5 text-[15px] rounded-xl border border-slate-300/90 bg-slate-50/50 text-[#0B1220] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0D6E6E]/15 focus:border-[#0D6E6E] transition-all"
+                  className="w-full min-h-[44px] pl-10 pr-3.5 text-[15px] rounded-xl border border-slate-300/90 bg-slate-50/50 text-ink placeholder:text-slate-400 focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all"
                   required
                 />
               </div>
@@ -128,7 +128,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D6E6E] text-white text-sm font-semibold hover:bg-[#0A5A5A] active:scale-[0.985] disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-[0_2px_8px_-2px_rgba(13,110,110,0.45)] cursor-pointer"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong active:scale-[0.985] disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
             >
               <span>{busy ? 'Unlocking...' : 'Unlock'}</span>
               {!busy && <ArrowRight className="w-4 h-4" />}
