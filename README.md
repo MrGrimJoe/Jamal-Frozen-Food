@@ -40,7 +40,8 @@ npm run dev                 # http://localhost:3000
 
 Settings are read from environment variables; `.env.example` lists them all.
 
-- `OWNER_PASSWORD`: sets the owner password. **Set this before first use.** On a fresh database the app otherwise creates a default owner account (see [docs/AUDIT_NOTES.md](docs/AUDIT_NOTES.md), "Still open").
+- First run: on a new database the app asks you to create the owner password (at least 8 characters) before anything else. Nothing is pre-set. Setting `OWNER_PASSWORD` in the environment skips this and uses that password instead.
+- `OWNER_PASSWORD`: optional. Fixes the owner password from the environment (for server deployments).
 - `SESSION_SECRET`: signs session tokens. Set a long random value in production.
 - `BACKUP_ENCRYPTION_KEY`: passphrase for backup archives.
 - `DATABASE_PATH`: SQLite file location (default `./data/jamal-frozen-food.db`). The `data/` folder is not tracked by git.

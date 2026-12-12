@@ -31,9 +31,14 @@ Every screen was exercised at 1440, 1024, 768, 390 and 360 px, and the API was t
 - **Analytics:** the sales chart now fills its panel, and the summary cards are the same height.
 - **Phones:** the Items filters sit in one scrolling row, and the search placeholder is no longer cut off.
 
+## Follow-up pass (December 2026)
+- **First-run setup:** the built-in owner account is gone. A new database shows a "create owner password" screen (8+ characters, confirmed), and `/api/auth/setup` works only once. **Existing databases keep their current owner account.** If this app was ever deployed from the earlier version, its original default password was visible in the public test file, so change the password in Settings under Security.
+- **Receipt numbers:** one format everywhere, `JFF-YYYYMMDD-NNNN`. Offline sales continue the day's sequence from the bills already on the device (same function as the server, `src/shared/receiptNumber.ts`). If two devices sell offline on the same day and pick the same number, the server gives the later one the next free number when it syncs.
+- **Hover-to-expand removed:** cards and rows open only on click or tap.
+- **Labels:** sentence case throughout, one shared payment label ("Bank transfer") on screen, receipts and exports, and stale hover hints removed.
+- **Sign-in screen:** the logo was a blank teal square; it now shows the app icon.
+
 ## Still open (needs a decision)
-- A default owner account with a built-in password is created on a fresh database (`src/server/db.ts`), so the first-run setup screen never appears.
 - The Cloudflare Worker only serves health, bootstrap and image upload; login and the rest are not implemented there.
 - Reloading the page signs you out because the session token is only kept in memory.
 - Analytics still shows profit and margin.
-- Receipt numbers mix two formats: a random suffix when sold offline, a sequence number when created on the server.

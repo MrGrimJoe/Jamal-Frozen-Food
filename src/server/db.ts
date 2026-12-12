@@ -27,7 +27,6 @@ export function initDatabase(customDbPath?: string): DbConnection {
 
   runMigrations(db);
   ensureDefaultSettings(db);
-  ensureDefaultOwner(db);
 
   return {
     db,
@@ -82,15 +81,3 @@ export function ensureDefaultSettings(db: Database.Database): void {
   }
 }
 
-const DEFAULT_OWNER_SCRYPT_HASH =
-  'scrypt:927ca995ff7ae3d1382456bc6f72b705:83454fc77896f23ff14b98bb153a1e167a5b28f123c17f5af999ee470edfcf3e5cb03deb20278d58f2a959ebe5dad1ff0b7e282e1068d834f015e64921d8782c';
-
-export function ensureDefaultOwner(db: Database.Database): void {
-  const existing = db.prepare('SELECT id FROM users LIMIT 1').get();
-  if (!existing) {
-    const now = new Date().toISOString();
-    db.prepare(
-      'INSERT INTO users (id, username, password_hash, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run('owner-1', 'owner', DEFAULT_OWNER_SCRYPT_HASH, 'owner', now, now);
-  }
-}

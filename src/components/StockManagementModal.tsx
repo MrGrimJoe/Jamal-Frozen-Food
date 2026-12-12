@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowDownCircle, ChevronDown, ClipboardEdit, History, X } from 'lucide-react';
 import type { MovementType, Product, StockMovement, StockReceiptWithItems } from '../shared/types.ts';
 import { formatDateTime, formatPkr, formatQty, paisaToPkr, pkrToPaisa } from '../lib/currency.ts';
-import { useDwellExpand } from '../hooks/useDwellExpand.ts';
+import { useDisclosure } from '../hooks/useDisclosure.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 import { productLabel } from '../shared/productLabel.ts';
 import { ModalFrame } from './ModalFrame.tsx';
@@ -38,9 +38,9 @@ const ExpandableReceiptRow: React.FC<{
   receipt: StockReceiptWithItems;
   products: Product[];
 }> = ({ receipt: sr, products }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
   return (
-    <div {...bindHover} className="hover:bg-slate-50/70 transition-colors">
+    <div className="hover:bg-slate-50/70 transition-colors">
       <button
         type="button"
         onClick={togglePin}
@@ -97,9 +97,9 @@ const ExpandableMovementRow: React.FC<{
   movement: StockMovement;
   productName: string;
 }> = ({ movement: m, productName }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
   return (
-    <div {...bindHover} className="hover:bg-slate-50/70 transition-colors">
+    <div className="hover:bg-slate-50/70 transition-colors">
       <button
         type="button"
         onClick={togglePin}
@@ -114,8 +114,8 @@ const ExpandableMovementRow: React.FC<{
           <span className="truncate">{formatDateTime(m.created_at)}</span>
         </div>
         <div className="col-span-4 font-medium text-ink truncate">{productName}</div>
-        <div className="hidden sm:block sm:col-span-2 text-ink-2 capitalize truncate">
-          {m.movement_type.replace('_', ' ')}
+        <div className="hidden sm:block sm:col-span-2 text-ink-2 first-letter:uppercase truncate">
+          {m.movement_type.replace(/_/g, ' ')}
         </div>
         <div
           className={`col-span-4 sm:col-span-3 tabular-nums font-semibold text-right whitespace-nowrap ${
@@ -273,7 +273,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
       <div className="w-full max-w-3xl bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-base font-bold text-ink">Stock Management</h2>
+            <h2 className="font-display text-base font-bold text-ink">Stock management</h2>
             <p className="text-xs text-ink-3 mt-0.5">
               Receive supplier deliveries, record damaged/expired items, and audit stock movements
             </p>
@@ -291,9 +291,9 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
         <div className="px-5 py-2.5 border-b border-slate-100 bg-subtle">
           <div className="inline-flex items-center gap-0.5 p-0.5 bg-rail rounded-xl overflow-x-auto max-w-full">
             {[
-              { id: 'receive' as const, label: 'Receive Stock', icon: ArrowDownCircle },
-              { id: 'adjust' as const, label: 'Stock Adjustment', icon: ClipboardEdit },
-              { id: 'history' as const, label: 'Movement Ledger', icon: History },
+              { id: 'receive' as const, label: 'Receive stock', icon: ArrowDownCircle },
+              { id: 'adjust' as const, label: 'Stock adjustment', icon: ClipboardEdit },
+              { id: 'history' as const, label: 'Movement ledger', icon: History },
             ].map((t) => {
               const Icon = t.icon;
               const active = tab === t.id;
@@ -356,7 +356,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
 
                   <div>
                     <label htmlFor="stock-incoming-quantity" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                      Incoming Quantity *
+                      Incoming quantity *
                     </label>
                     <input id="stock-incoming-quantity"
                       type="number"
@@ -372,7 +372,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
 
                   <div>
                     <label htmlFor="stock-purchase-cost-per-unit" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                      Purchase Cost per Unit (PKR) *
+                      Purchase cost per unit (PKR) *
                     </label>
                     <input id="stock-purchase-cost-per-unit"
                       type="number"
@@ -387,7 +387,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
 
                   <div>
                     <label htmlFor="stock-received-date-amp-time" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                      Received Date &amp; Time
+                      Received date &amp; time
                     </label>
                     <input id="stock-received-date-amp-time"
                       type="datetime-local"
@@ -399,7 +399,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
 
                   <div>
                     <label htmlFor="stock-supplier-name" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                      Supplier Name (Optional)
+                      Supplier name (optional)
                     </label>
                     <input id="stock-supplier-name"
                       type="text"
@@ -412,7 +412,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
 
                   <div className="sm:col-span-2">
                     <label htmlFor="stock-notes" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                      Notes (Optional)
+                      Notes (optional)
                     </label>
                     <input id="stock-notes"
                       type="text"
@@ -429,7 +429,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                       disabled={busy}
                       className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
                     >
-                      {busy ? 'Saving...' : 'Save Stock Receipt'}
+                      {busy ? 'Saving…' : 'Save stock receipt'}
                     </button>
                   </div>
                 </form>
@@ -438,7 +438,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
               {stockReceipts.length > 0 && (
                 <div className="pt-4 border-t border-slate-100">
                   <h3 className="text-[13px] font-semibold text-ink-2 mb-2.5">
-                    Recent Stock Receipts
+                    Recent stock receipts
                   </h3>
                   <div className="divide-y divide-slate-100 border border-ink/[0.07] rounded-xl overflow-hidden">
                     {stockReceipts.slice(0, 8).map((sr) => (
@@ -466,7 +466,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
 
               <div>
                 <label htmlFor="stock-adjustment-type" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Adjustment Type
+                  Adjustment type
                 </label>
                 <select id="stock-adjustment-type"
                   value={adjType}
@@ -477,10 +477,10 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   }}
                   className={inputCls}
                 >
-                  <option value="correction">Manual Stock Correction</option>
-                  <option value="damaged">Damaged Stock</option>
-                  <option value="expired">Expired Stock</option>
-                  <option value="adjustment">Other Adjustment</option>
+                  <option value="correction">Manual stock correction</option>
+                  <option value="damaged">Damaged stock</option>
+                  <option value="expired">Expired stock</option>
+                  <option value="adjustment">Other adjustment</option>
                 </select>
               </div>
 
@@ -530,7 +530,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   disabled={busy}
                   className="min-h-[42px] px-5 rounded-xl bg-inverse text-on-inverse text-sm font-semibold hover:bg-ink-2 disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
                 >
-                  {busy ? 'Recording...' : 'Record Stock Adjustment'}
+                  {busy ? 'Recording…' : 'Record stock adjustment'}
                 </button>
               </div>
             </form>
@@ -543,7 +543,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   products={products}
                   value={historyProductId}
                   onChange={setHistoryProductId}
-                  allLabel="All Products"
+                  allLabel="All products"
                   className="w-full sm:w-80"
                 />
                 <span className="text-xs text-ink-3 tabular-nums shrink-0">
@@ -558,7 +558,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
               ) : (
                 <div className="border border-ink/[0.07] rounded-xl overflow-hidden">
                   <div className="bg-subtle border-b border-slate-100 py-2.5 px-3 grid grid-cols-12 gap-2 text-[11px] font-semibold text-ink-3">
-                    <div className="col-span-4 sm:col-span-3">Date &amp; Time</div>
+                    <div className="col-span-4 sm:col-span-3">Date &amp; time</div>
                     <div className="col-span-4">Product</div>
                     <div className="hidden sm:block sm:col-span-2">Type</div>
                     <div className="col-span-4 sm:col-span-3 text-right">Change</div>

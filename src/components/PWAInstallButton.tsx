@@ -24,7 +24,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
         }`}
       >
         <Download className="w-4 h-4 shrink-0" />
-        {!compact && <span>Install App</span>}
+        {!compact && <span>Install app</span>}
       </button>
     );
   }

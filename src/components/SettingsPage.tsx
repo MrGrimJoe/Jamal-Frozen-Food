@@ -20,7 +20,7 @@ import type {
 import type { SyncStatus } from '../lib/syncEngine.ts';
 import { formatDateTime } from '../lib/currency.ts';
 import { saveOfflinePasswordVerifier } from '../lib/indexedDb.ts';
-import { useDwellExpand } from '../hooks/useDwellExpand.ts';
+import { useDisclosure } from '../hooks/useDisclosure.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 
 interface SettingsPageProps {
@@ -44,9 +44,9 @@ const ExpandableBackupRow: React.FC<{
   record: BackupRecord;
   authToken: string | null;
 }> = ({ record: r, authToken }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
   return (
-    <div {...bindHover} className="hover:bg-slate-50/70 transition-colors">
+    <div className="hover:bg-slate-50/70 transition-colors">
       <div
         onClick={togglePin}
         role="button"
@@ -70,7 +70,7 @@ const ExpandableBackupRow: React.FC<{
               {r.backup_key}
             </div>
             <div className="text-ink-3 mt-0.5">
-              {r.provider === 'backblaze_b2' ? 'Backblaze B2' : 'Local Archive'} ·{' '}
+              {r.provider === 'backblaze_b2' ? 'Backblaze B2' : 'Local archive'} ·{' '}
               {(r.size_bytes / 1024).toFixed(1)} KB · {formatDateTime(r.created_at)} ·{' '}
               <span
                 className={
@@ -283,7 +283,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       const data = (await resp.json()) as { record?: BackupRecord; error?: string };
       if (!resp.ok) throw new Error(data.error || 'Backup failed.');
       setBackupMsg(
-        `Encrypted backup verified (${data.record?.provider === 'backblaze_b2' ? 'Backblaze B2' : 'Local Archive'}): ${data.record?.backup_key}`
+        `Encrypted backup verified (${data.record?.provider === 'backblaze_b2' ? 'Backblaze B2' : 'Local archive'}): ${data.record?.backup_key}`
       );
       await loadInfrastructureData();
     } catch (err) {
@@ -344,7 +344,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         {/* Grouped Section 1: Business & Application */}
         <section className="space-y-2">
           <h2 className="px-1 font-display text-[15px] font-semibold text-ink">
-            Business &amp; Receipt Preferences
+            Business &amp; receipt preferences
           </h2>
           <form
             onSubmit={handleSaveBusinessApp}
@@ -353,7 +353,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="settings-business-name" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Business Name
+                  Business name
                 </label>
                 <input id="settings-business-name"
                   type="text"
@@ -364,7 +364,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
               <div>
                 <label htmlFor="settings-phone-number" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Phone Number
+                  Phone number
                 </label>
                 <input id="settings-phone-number"
                   type="text"
@@ -376,7 +376,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="settings-shop-address" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Shop Address
+                  Shop address
                 </label>
                 <input id="settings-shop-address"
                   type="text"
@@ -388,7 +388,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="settings-receipt-footer-message" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Receipt Footer Message
+                  Receipt footer message
                 </label>
                 <input id="settings-receipt-footer-message"
                   type="text"
@@ -414,20 +414,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
                 <div>
                   <label htmlFor="settings-default-items-view" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                    Default Items View
+                    Default items view
                   </label>
                   <select id="settings-default-items-view"
                     value={defaultDisplayMode}
                     onChange={(e) => setDefaultDisplayMode(e.target.value as 'row' | 'grid')}
                     className={inputCls}
                   >
-                    <option value="grid">Grid View</option>
-                    <option value="row">Row View</option>
+                    <option value="grid">Grid view</option>
+                    <option value="row">Row view</option>
                   </select>
                 </div>
                 <div>
                   <label htmlFor="settings-default-low-stock-alert" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                    Default Low-Stock Alert
+                    Default low-stock alert
                   </label>
                   <input id="settings-default-low-stock-alert"
                     type="number"
@@ -440,7 +440,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
                 <div>
                   <label htmlFor="settings-receipt-paper-size" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                    Receipt Paper Size
+                    Receipt paper size
                   </label>
                   <select id="settings-receipt-paper-size"
                     value={paperSize}
@@ -475,7 +475,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 disabled={saving}
                 className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
               >
-                {saving ? 'Saving...' : 'Save Settings'}
+                {saving ? 'Saving…' : 'Save settings'}
               </button>
             </div>
           </form>
@@ -486,14 +486,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="px-1 flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-brand-ink" />
             <h2 className="font-display text-[15px] font-semibold text-ink">
-              Security &amp; Active Sessions
+              Security &amp; active sessions
             </h2>
           </div>
           <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-5">
             <form onSubmit={handlePasswordChange} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
                 <label htmlFor="settings-current-password" className="block text-xs font-medium text-ink-2 mb-1.5">
-                  Current Password
+                  Current password
                 </label>
                 <input id="settings-current-password"
                   type="password"
@@ -505,7 +505,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
               <div>
                 <label htmlFor="settings-new-password" className="block text-xs font-medium text-ink-2 mb-1.5">
-                  New Password (8+ chars)
+                  New password (8+ characters)
                 </label>
                 <input id="settings-new-password"
                   type="password"
@@ -522,7 +522,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 className="min-h-[40px] px-4 rounded-xl bg-inverse text-on-inverse text-xs sm:text-sm font-semibold hover:bg-ink-2 disabled:opacity-50 active:scale-[0.985] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5" />
-                <span>Update Password</span>
+                <span>Update password</span>
               </button>
             </form>
 
@@ -532,7 +532,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {sessions.length > 0 && (
               <div className="pt-4 border-t border-slate-100 space-y-2.5">
                 <h3 className="text-[13px] font-semibold text-ink-2">
-                  Active Owner Sessions
+                  Active owner sessions
                 </h3>
                 <div className="divide-y divide-slate-100 border border-ink/[0.07] rounded-xl overflow-hidden">
                   {sessions.map((s) => (
@@ -572,7 +572,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="flex items-center gap-1.5">
               <Database className="w-3.5 h-3.5 text-brand-ink" />
               <h2 className="font-display text-[15px] font-semibold text-ink">
-                Sync &amp; Encrypted Backups
+                Sync &amp; encrypted backups
               </h2>
             </div>
             <button
@@ -581,7 +581,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="min-h-[36px] px-2 -mr-2 rounded-lg text-xs font-semibold text-brand-ink hover:bg-brand/[0.06] flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Sync Now</span>
+              <span>Sync now</span>
             </button>
           </div>
 
@@ -602,7 +602,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
 
               <div className="bg-canvas border border-ink/[0.05] rounded-xl p-3.5">
-                <div className="text-ink-3">Central Database</div>
+                <div className="text-ink-3">Central database</div>
                 <div className="mt-1 font-semibold text-ink">
                   {b2Info
                     ? `${b2Info.dbStats.products} products · ${b2Info.dbStats.bills} bills`
@@ -614,7 +614,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
 
               <div className="bg-canvas border border-ink/[0.05] rounded-xl p-3.5">
-                <div className="text-ink-3">Backblaze B2 Backups</div>
+                <div className="text-ink-3">Backblaze B2 backups</div>
                 <div className="mt-1 font-semibold text-ink">
                   {b2Info?.b2Configured ? `Connected (${b2Info.b2BucketName})` : 'Credentials not set'}
                 </div>
@@ -686,11 +686,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 className="min-h-[40px] px-4 rounded-xl border border-ink/[0.1] bg-surface text-ink-2 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Create Encrypted Archive</span>
+                <span>Create encrypted archive</span>
               </button>
 
               <label className="min-h-[40px] px-3.5 rounded-xl border border-ink/[0.1] bg-surface text-ink-2 text-xs font-medium hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer">
-                <span>Verify Archive</span>
+                <span>Verify archive</span>
                 <input
                   type="file"
                   accept=".jffbackup,.json"

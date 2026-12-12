@@ -13,6 +13,7 @@ import type {
   SyncQueueItem,
 } from '../shared/types.ts';
 import { productLabel } from '../shared/productLabel.ts';
+import { nextReceiptNumber } from '../shared/receiptNumber.ts';
 
 const DB_NAME = 'jamal_frozen_food_v1';
 const DB_VERSION = 1;
@@ -470,11 +471,16 @@ export async function localCompleteBillAtomic(params: {
   const now = new Date().toISOString();
   const billId = crypto.randomUUID();
   const clientTxId = crypto.randomUUID();
-  const day = now.slice(0, 10).replace(/-/g, '');
-  const receiptNumber = `JFF-${day}-${clientTxId.slice(0, 4).toUpperCase()}`;
 
   const tx = db.transaction(['products', 'bills', 'stock_movements', 'sync_queue', 'draft_cart'], 'readwrite');
   const prodStore = tx.objectStore('products');
+
+  // Same numbering as the server: continue the day's sequence from the bills already on this device.
+  const dayKey = now.slice(0, 10);
+  const todaysBills = (await reqToPromise(
+    tx.objectStore('bills').index('by_created_at').getAll(IDBKeyRange.bound(dayKey, `${dayKey}\uffff`)),
+  )) as { receipt_number: string }[];
+  const receiptNumber = nextReceiptNumber(now, todaysBills.map((b) => b.receipt_number));
 
   const expectedVersions: Record<string, number> = {};
   let subtotalPaisa = 0;

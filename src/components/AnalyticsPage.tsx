@@ -23,7 +23,7 @@ import { computeLocalAnalytics } from '../lib/analyticsLocal.ts';
 import { computeInventoryOverview } from '../shared/inventoryStatus.ts';
 import { usePersistentState } from '../hooks/usePersistentState.ts';
 import { formatPkr, formatQty, getDateRangePreset } from '../lib/currency.ts';
-import { useDwellExpand } from '../hooks/useDwellExpand.ts';
+import { useDisclosure } from '../hooks/useDisclosure.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 
 interface AnalyticsPageProps {
@@ -63,10 +63,9 @@ const ExpandableStatCard: React.FC<{
   subline?: React.ReactNode;
   details: React.ReactNode;
 }> = ({ label, value, valueClassName = 'text-ink', subline, details }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
   return (
     <div
-      {...bindHover}
       onClick={togglePin}
       role="button"
       tabIndex={0}
@@ -159,7 +158,7 @@ const ExpandableProductPerfRow: React.FC<{
   item: AnalyticsData['productPerformance']['bestSelling'][number];
   totalSalesPaisa: number;
 }> = ({ item: p, totalSalesPaisa }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
   const avgUnitPrice = p.qtySold > 0 ? Math.round(p.revenuePaisa / p.qtySold) : 0;
   const marginPct =
     p.revenuePaisa > 0 ? Math.round((p.grossProfitPaisa / p.revenuePaisa) * 100) : 0;
@@ -167,7 +166,7 @@ const ExpandableProductPerfRow: React.FC<{
     totalSalesPaisa > 0 ? Math.round((p.revenuePaisa / totalSalesPaisa) * 1000) / 10 : 0;
 
   return (
-    <div {...bindHover} className="hover:bg-slate-50/70 transition-colors">
+    <div className="hover:bg-slate-50/70 transition-colors">
       <button
         type="button"
         onClick={togglePin}
@@ -195,13 +194,13 @@ const ExpandableProductPerfRow: React.FC<{
         <div className="px-4 pb-3">
           <div className="rounded-xl bg-canvas border border-ink/[0.05] px-3 py-2 grid grid-cols-3 gap-2 text-[11px]">
             <div>
-              <span className="text-ink-3 block">Avg Selling Price</span>
+              <span className="text-ink-3 block">Avg selling price</span>
               <span className="tabular-nums font-semibold text-ink">
                 {formatPkr(avgUnitPrice)} / {p.unit}
               </span>
             </div>
             <div>
-              <span className="text-ink-3 block">Gross Margin</span>
+              <span className="text-ink-3 block">Gross margin</span>
               <span className="tabular-nums font-semibold text-emerald-700">{marginPct}%</span>
             </div>
             <div>
@@ -219,12 +218,12 @@ const ExpandableCategoryRow: React.FC<{
   category: AnalyticsData['productPerformance']['topCategories'][number];
   totalSalesPaisa: number;
 }> = ({ category: c, totalSalesPaisa }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
   const sharePct =
     totalSalesPaisa > 0 ? Math.round((c.revenuePaisa / totalSalesPaisa) * 1000) / 10 : 0;
 
   return (
-    <div {...bindHover} className="hover:bg-slate-50/70 transition-colors">
+    <div className="hover:bg-slate-50/70 transition-colors">
       <button
         type="button"
         onClick={togglePin}
@@ -248,7 +247,7 @@ const ExpandableCategoryRow: React.FC<{
       <ExpandableDrawer expanded={expanded}>
         <div className="px-4 pb-3">
           <div className="rounded-xl bg-canvas border border-ink/[0.05] px-3 py-2 flex items-center justify-between text-[11px]">
-            <span className="text-ink-3">Revenue Contribution</span>
+            <span className="text-ink-3">Revenue contribution</span>
             <span className="tabular-nums font-semibold text-ink">{sharePct}% of period sales</span>
           </div>
         </div>
@@ -606,7 +605,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             className="min-h-[40px] px-4 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all flex items-center gap-2 whitespace-nowrap shadow-xs cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>{exporting ? 'Generating XLSX...' : 'Export History (.xlsx)'}</span>
+            <span>{exporting ? 'Generating XLSX…' : 'Export history (.xlsx)'}</span>
           </button>
         </div>
 
@@ -666,10 +665,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         <div className="flex items-center gap-1 pt-2 border-t border-slate-100 overflow-x-auto">
           {(
             [
-              { id: 'sales', label: 'Sales Overview' },
-              { id: 'profit', label: 'Gross Profit' },
-              { id: 'products', label: 'Product Performance' },
-              { id: 'inventory', label: 'Inventory Overview' },
+              { id: 'sales', label: 'Sales overview' },
+              { id: 'profit', label: 'Gross profit' },
+              { id: 'products', label: 'Product performance' },
+              { id: 'inventory', label: 'Inventory overview' },
             ] as const
           ).map((t) => (
             <button
@@ -693,7 +692,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
               <ExpandableStatCard
-                label="Total Sales"
+                label="Total sales"
                 value={formatPkr(data.salesOverview.totalSalesPaisa)}
                 details={
                   <>
@@ -703,7 +702,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 }
               />
               <ExpandableStatCard
-                label="Completed Bills"
+                label="Completed bills"
                 value={data.salesOverview.billCount}
                 subline={
                   data.salesOverview.voidedCount > 0
@@ -718,7 +717,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 }
               />
               <ExpandableStatCard
-                label="Quantity Sold"
+                label="Quantity sold"
                 value={formatQty(data.salesOverview.itemsSoldQty)}
                 details={
                   <>
@@ -732,7 +731,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="font-display text-sm font-bold text-ink">Sales Over Time</h2>
+                  <h2 className="font-display text-sm font-bold text-ink">Sales over time</h2>
                   <p className="text-xs text-ink-3 mt-0.5">Daily net bill totals (hover or tap bars to inspect)</p>
                 </div>
               </div>
@@ -752,7 +751,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <div className="rounded-2xl border border-ink/[0.07] bg-surface px-4 py-3 flex items-start gap-2.5 text-xs text-ink-2">
               <Info className="w-4 h-4 text-brand-ink shrink-0 mt-0.5" />
               <span className="leading-relaxed">
-                <strong>Gross Profit Notice:</strong> Calculated strictly from each bill item&apos;s
+                <strong>Gross profit notice:</strong> Calculated strictly from each bill item&apos;s
                 recorded purchase cost at the time of sale. Gross profit is not net profit—operating
                 expenses such as rent, freezer power, and salaries are not included.
               </span>
@@ -760,7 +759,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
               <ExpandableStatCard
-                label="Gross Profit"
+                label="Gross profit"
                 value={formatPkr(data.profitOverview.grossProfitPaisa)}
                 valueClassName={data.profitOverview.grossProfitPaisa >= 0 ? 'text-emerald-700' : 'text-red-700'}
                 subline={<span className="tabular-nums">Margin: {data.profitOverview.grossMarginPercent}%</span>}
@@ -776,14 +775,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 }
               />
               <ExpandableStatCard
-                label="Discounts Given"
+                label="Discounts given"
                 value={formatPkr(data.profitOverview.discountsPaisa)}
                 details={
                   <div>Total fixed &amp; percentage bill discounts deducted from gross subtotal.</div>
                 }
               />
               <ExpandableStatCard
-                label="Collected Sales"
+                label="Collected sales"
                 value={formatPkr(data.profitOverview.grossRevenuePaisa)}
                 details={
                   <div>Net collectible revenue after discounts across completed bills.</div>
@@ -795,7 +794,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <div className="flex items-center gap-2 mb-4">
                 <TrendingUp className="w-4 h-4 text-brand-ink" />
                 <h2 className="font-display text-sm font-bold text-ink">
-                  Gross Profit Over Time
+                  Gross profit over time
                 </h2>
               </div>
               <MetricBarChart
@@ -803,7 +802,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 accentHex="var(--color-emerald-600, #059669)"
                 hoverHex="var(--color-emerald-700, #047857)"
                 emptyText="No completed sales in this date range to calculate gross profit."
-                metricLabel="Gross Profit"
+                metricLabel="Gross profit"
               />
             </div>
           </>
@@ -814,9 +813,9 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
               <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
                 <h2 className="font-display text-sm font-bold text-ink">
-                  Best-Selling Products
+                  Best-selling products
                 </h2>
-                <span className="text-[11px] text-ink-3">Hover or click row</span>
+                <span className="text-[11px] text-ink-3">Select a row for details</span>
               </div>
               {data.productPerformance.bestSelling.length === 0 ? (
                 <p className="text-sm text-ink-3 p-6 text-center">No sales recorded in range.</p>
@@ -843,8 +842,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
             <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
               <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-ink">Top Categories</h2>
-                <span className="text-[11px] text-ink-3">Hover or click row</span>
+                <h2 className="font-display text-sm font-bold text-ink">Top categories</h2>
+                <span className="text-[11px] text-ink-3">Select a row for details</span>
               </div>
               {data.productPerformance.topCategories.length === 0 ? (
                 <p className="text-sm text-ink-3 p-6 text-center">No category sales in range.</p>
@@ -852,7 +851,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 <div>
                   <div className="bg-subtle border-b border-slate-100 px-4 py-2 grid grid-cols-12 gap-2 text-[11px] font-semibold text-ink-3">
                     <div className="col-span-6">Category</div>
-                    <div className="col-span-3 text-right">Qty Sold</div>
+                    <div className="col-span-3 text-right">Qty sold</div>
                     <div className="col-span-3 text-right">Revenue</div>
                   </div>
                   <div className="divide-y divide-slate-100">
@@ -877,7 +876,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 label={
                   <span className="flex items-center gap-1.5">
                     <Package className="w-3.5 h-3.5" />
-                    <span>Active Products</span>
+                    <span>Active products</span>
                   </span>
                 }
                 value={data.inventoryOverview.activeProducts}
@@ -920,7 +919,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               />
 
               <ExpandableStatCard
-                label="Inventory Cost Value"
+                label="Inventory cost value"
                 value={formatPkr(data.inventoryOverview.inventoryCostValuePaisa)}
                 subline={<span className="tabular-nums">Retail: {formatPkr(data.inventoryOverview.inventoryRetailValuePaisa)}</span>}
                 details={

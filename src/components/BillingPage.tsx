@@ -36,11 +36,12 @@ import {
   triggerBrowserPrint,
 } from '../lib/printReceipt.ts';
 import { matchesTextQuery, searchProducts } from '../lib/searchMatch.ts';
-import { useDwellExpand } from '../hooks/useDwellExpand.ts';
+import { useDisclosure } from '../hooks/useDisclosure.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 import { productLabel } from '../shared/productLabel.ts';
 import { ReceiptView } from './ReceiptView.tsx';
 import { ModalFrame } from './ModalFrame.tsx';
+import { paymentLabel } from '../shared/paymentLabel.ts';
 
 interface BillingPageProps {
   products: Product[];
@@ -66,18 +67,18 @@ const ExpandableCartRow: React.FC<{
   onUpdateQty: (qty: number) => void;
   onRemove: () => void;
 }> = ({ item, onUpdateQty, onRemove }) => {
-  const { expanded, pinned, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
   const lineTotal = Math.round(item.unitPricePaisa * item.qty);
   const remainingAfter = Math.round((item.availableQty - item.qty) * 1000) / 1000;
 
   return (
-    <div {...bindHover} className="p-3.5 sm:px-4 transition-colors hover:bg-slate-50/50">
+    <div className="p-3.5 sm:px-4 transition-colors hover:bg-slate-50/50">
       <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={togglePin}
           className="min-w-0 flex-1 text-left cursor-pointer group"
-          title="Click or hover to inspect item details"
+          title="Show item details"
         >
           <div className="flex items-center gap-1.5">
             <span className="text-[14px] font-semibold text-ink truncate">
@@ -147,13 +148,13 @@ const ExpandableCartRow: React.FC<{
             <span className="font-mono font-semibold text-ink">{item.sku}</span>
           </div>
           <div>
-            <span className="text-ink-3 block">In Stock</span>
+            <span className="text-ink-3 block">In stock</span>
             <span className="tabular-nums font-semibold text-ink">
               {formatQty(item.availableQty)} {item.unit}
             </span>
           </div>
           <div>
-            <span className="text-ink-3 block">After Bill</span>
+            <span className="text-ink-3 block">After bill</span>
             <span
               className={`tabular-nums font-semibold ${
                 remainingAfter < 0 ? 'text-red-700' : 'text-ink'
@@ -162,11 +163,6 @@ const ExpandableCartRow: React.FC<{
               {formatQty(remainingAfter)} {item.unit}
             </span>
           </div>
-          {pinned && (
-            <div className="col-span-3 text-[11px] text-ink-3">
-              Click item name again to collapse.
-            </div>
-          )}
         </div>
       </ExpandableDrawer>
     </div>
@@ -178,10 +174,10 @@ const ExpandableBillHistoryRow: React.FC<{
   onOpenReceipt: () => void;
   onRequestVoid: () => void;
 }> = ({ bill, onOpenReceipt, onRequestVoid }) => {
-  const { expanded, togglePin, bindHover } = useDwellExpand(1200);
+  const { expanded, toggle: togglePin } = useDisclosure();
 
   return (
-    <div {...bindHover} className="transition-colors hover:bg-slate-50/70">
+    <div className="transition-colors hover:bg-slate-50/70">
       <div
         onClick={togglePin}
         role="button"
@@ -215,9 +211,9 @@ const ExpandableBillHistoryRow: React.FC<{
           {formatDateTime(bill.created_at)}
         </div>
 
-        <div className="hidden md:block md:col-span-2 text-xs text-ink-2 capitalize">
+        <div className="hidden md:block md:col-span-2 text-xs text-ink-2">
           {bill.items.length} line{bill.items.length === 1 ? '' : 's'} ·{' '}
-          {bill.payment_method.replace('_', ' ')}
+          {paymentLabel(bill.payment_method)}
         </div>
 
         <div className="col-span-3 sm:col-span-2 text-xs">
@@ -233,7 +229,7 @@ const ExpandableBillHistoryRow: React.FC<{
             {bill.status === 'voided'
               ? 'Voided'
               : bill.pending_sync
-                ? 'Pending Sync'
+                ? 'Pending sync'
                 : 'Completed'}
           </span>
         </div>
@@ -248,7 +244,7 @@ const ExpandableBillHistoryRow: React.FC<{
               e.stopPropagation();
               onOpenReceipt();
             }}
-            title="Open & Print Receipt"
+            title="Open & print receipt"
             aria-label="Open and print receipt"
             className="min-h-[32px] px-2.5 rounded-lg border border-ink/[0.1] bg-surface text-xs font-medium text-ink-2 hover:bg-slate-50 inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
@@ -264,8 +260,8 @@ const ExpandableBillHistoryRow: React.FC<{
             <div className="flex flex-wrap items-center justify-between gap-2 text-ink-3">
               <span>
                 Payment:{' '}
-                <strong className="text-ink capitalize">
-                  {bill.payment_method.replace('_', ' ')}
+                <strong className="text-ink">
+                  {paymentLabel(bill.payment_method)}
                 </strong>
                 {' · '}
                 {formatDateTime(bill.created_at)}
@@ -314,7 +310,7 @@ const ExpandableBillHistoryRow: React.FC<{
                   className="min-h-[34px] px-3 rounded-lg border border-red-200 bg-surface text-red-700 font-medium hover:bg-red-50 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Void Bill</span>
+                  <span>Void bill</span>
                 </button>
               )}
             </div>
@@ -387,7 +383,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
         !matchesTextQuery(
           [
             b.receipt_number,
-            b.payment_method.replace('_', ' '),
+            paymentLabel(b.payment_method),
             b.status,
             ...b.items.map((it) => it.product_name_snapshot),
           ],
@@ -480,7 +476,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-ink">
-                Bill Completed — {completedBill.receipt_number}
+                Bill completed — {completedBill.receipt_number}
               </h2>
               <p className="text-xs text-ink-3 mt-0.5">
                 Sale saved and stock updated
@@ -496,7 +492,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               className="min-h-[42px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong active:scale-[0.985] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Print Receipt</span>
+              <span>Print receipt</span>
             </button>
             <button
               type="button"
@@ -504,7 +500,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               className="min-h-[42px] px-3.5 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-sm font-medium text-ink-2 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-4 h-4" />
-              <span>Save Receipt</span>
+              <span>Save receipt</span>
             </button>
             <button
               type="button"
@@ -556,7 +552,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             }`}
           >
             <ShoppingCart className="w-3.5 h-3.5" />
-            <span>Active Bill ({cartItems.length})</span>
+            <span>Active bill ({cartItems.length})</span>
           </button>
           <button
             type="button"
@@ -568,7 +564,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             }`}
           >
             <History className="w-3.5 h-3.5" />
-            <span>Bill History ({bills.length})</span>
+            <span>Bill history ({bills.length})</span>
           </button>
         </div>
 
@@ -578,7 +574,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             onClick={onClearCart}
             className="text-xs font-medium text-red-700 hover:underline cursor-pointer"
           >
-            Clear Cart
+            Clear cart
           </button>
         )}
       </div>
@@ -658,7 +654,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   onClick={onBackToItems}
                   className="mt-4 min-h-[40px] px-4 rounded-xl border border-ink/[0.1] bg-surface text-xs font-semibold text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all cursor-pointer"
                 >
-                  Browse Items
+                  Browse items
                 </button>
               </div>
             ) : (
@@ -731,7 +727,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
             <div>
               <h3 className="text-[13px] font-semibold text-ink-2 mb-2.5">
-                Payment Method
+                Payment method
               </h3>
               <div className="grid grid-cols-3 gap-2">
                 {(
@@ -785,7 +781,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               onClick={handleCheckout}
               className="w-full min-h-[48px] rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-45 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
             >
-              {busy ? 'Completing Bill...' : `Complete Bill · ${formatPkr(totals.finalTotalPaisa)}`}
+              {busy ? 'Completing bill…' : `Complete bill · ${formatPkr(totals.finalTotalPaisa)}`}
             </button>
           </div>
         </div>
@@ -849,7 +845,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               )}
             </div>
             <span className="text-xs text-ink-3">
-              Click or hover any receipt row to expand items
+              Select a receipt row to see its items
             </span>
           </div>
 
@@ -861,7 +857,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             <div className="no-print bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
               <div className="bg-subtle border-b border-slate-100 px-4 py-2.5 grid grid-cols-12 items-center gap-2 text-[11px] font-semibold text-ink-3">
                 <div className="col-span-5 sm:col-span-3">Receipt #</div>
-                <div className="hidden sm:block sm:col-span-3">Date &amp; Time</div>
+                <div className="hidden sm:block sm:col-span-3">Date &amp; time</div>
                 <div className="hidden md:block md:col-span-2">Details</div>
                 <div className="col-span-3 sm:col-span-2">Status</div>
                 <div className="col-span-4 sm:col-span-4 md:col-span-2 text-right">Total</div>
@@ -908,7 +904,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                     <button
                       type="button"
                       onClick={() => downloadReceiptHtml(selectedHistoryBill, settings)}
-                      title="Save Printable HTML Receipt"
+                      title="Save printable HTML receipt"
                       className="min-h-[36px] px-2.5 rounded-xl border border-ink/[0.1] bg-surface text-xs font-medium text-ink-2 hover:bg-slate-50 flex items-center gap-1 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -917,7 +913,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopyReceipt(selectedHistoryBill)}
-                      title="Copy Receipt Text"
+                      title="Copy receipt text"
                       className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl border border-ink/[0.1] bg-surface text-ink-2 hover:bg-slate-50 cursor-pointer"
                     >
                       {copiedReceipt ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -945,7 +941,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   <ReceiptView bill={selectedHistoryBill} settings={settings} />
                   {selectedHistoryBill.void_record && (
                     <div className="no-print rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                      Void Reason: {selectedHistoryBill.void_record.reason} (
+                      Void reason: {selectedHistoryBill.void_record.reason} (
                       {formatDateTime(selectedHistoryBill.void_record.created_at)})
                     </div>
                   )}
@@ -963,7 +959,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-base font-bold text-ink">
-                    Void Bill {voidTarget.receipt_number}
+                    Void bill {voidTarget.receipt_number}
                   </h3>
                   <button
                     type="button"
@@ -979,7 +975,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 </p>
                 <div>
                   <label className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                    Void Reason *
+                    Void reason *
                   </label>
                   <input
                     type="text"
@@ -1003,7 +999,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                     disabled={busy || !voidReason.trim()}
                     className="min-h-[40px] px-4 rounded-xl bg-red-700 text-white text-xs font-semibold hover:bg-red-800 disabled:opacity-50 cursor-pointer"
                   >
-                    {busy ? 'Voiding...' : 'Confirm Void & Restore Stock'}
+                    {busy ? 'Voiding…' : 'Confirm void & restore stock'}
                   </button>
                 </div>
               </form>

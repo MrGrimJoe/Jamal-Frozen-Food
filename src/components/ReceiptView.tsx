@@ -1,6 +1,7 @@
 import React from 'react';
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
+import { paymentLabel } from '../shared/paymentLabel.ts';
 
 interface ReceiptViewProps {
   bill: BillWithItems;
@@ -38,7 +39,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
         </div>
         <div className="flex justify-between gap-2">
           <span className="text-ink-3">Payment:</span>
-          <span className="capitalize">{bill.payment_method.replace('_', ' ')}</span>
+          <span>{paymentLabel(bill.payment_method)}</span>
         </div>
         {bill.status === 'voided' && (
           <div className="text-center font-bold text-red-700 border border-red-300 py-1 mt-1.5 rounded-lg">

@@ -301,12 +301,30 @@ describe('Jamal Frozen Food POS — Comprehensive System Tests', () => {
       });
       expect(badLogin.status).toBe(401);
 
-      // Owner login succeeds
-      const login = await fetch(`${baseUrl}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: 'passwordin2' }),
-      });
+      // A fresh database has no owner yet: the app asks for one to be created.
+      const post = (path: string, body: unknown) =>
+        fetch(`${baseUrl}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      expect(await (await fetch(`${baseUrl}/api/auth/status`)).json()).toMatchObject({ initialized: false });
+
+      // Logging in before setup must not work, and a weak password is refused.
+      expect((await post('/api/auth/login', { password: 'passwordin2' })).status).toBe(401);
+      expect((await post('/api/auth/setup', { password: 'short' })).status).toBe(400);
+
+      // Setting the owner password signs the owner in.
+      const setup = await post('/api/auth/setup', { password: 'a-strong-passphrase' });
+      expect(setup.status).toBe(201);
+      expect(await (await fetch(`${baseUrl}/api/auth/status`)).json()).toMatchObject({ initialized: true });
+
+      // Setup can only be done once.
+      expect((await post('/api/auth/setup', { password: 'another-passphrase' })).status).toBe(400);
+
+      // Owner login succeeds with the chosen password only
+      expect((await post('/api/auth/login', { password: 'passwordin2' })).status).toBe(401);
+      const login = await post('/api/auth/login', { password: 'a-strong-passphrase' });
       expect(login.status).toBe(200);
       const loginData = (await login.json()) as { token: string };
       expect(loginData.token).toBeTruthy();

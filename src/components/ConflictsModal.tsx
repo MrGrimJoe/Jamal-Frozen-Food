@@ -68,7 +68,7 @@ export const ConflictsModal: React.FC<ConflictsModalProps> = ({
                     }}
                     className="px-3 py-1.5 rounded-xl border border-ink/[0.1] bg-surface text-xs font-medium text-ink-2 hover:bg-slate-50 cursor-pointer"
                   >
-                    Adjust Physical Stock
+                    Adjust physical stock
                   </button>
                   <button
                     type="button"
@@ -76,7 +76,7 @@ export const ConflictsModal: React.FC<ConflictsModalProps> = ({
                     className="px-3 py-1.5 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-strong flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Mark Reviewed</span>
+                    <span>Mark reviewed</span>
                   </button>
                 </div>
               </div>

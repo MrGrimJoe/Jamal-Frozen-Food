@@ -79,7 +79,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       <div className="w-full max-w-lg bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[85vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-ink">Manage Categories</h2>
+            <h2 className="font-display text-base font-bold text-ink">Manage categories</h2>
             <p className="text-xs text-ink-3 mt-0.5">
               Create, rename, or deactivate unused product categories
             </p>

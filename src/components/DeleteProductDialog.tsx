@@ -77,7 +77,7 @@ export const DeleteProductDialog: React.FC<DeleteProductDialogProps> = ({ produc
             disabled={busy}
             className="min-h-[42px] px-4 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-60 cursor-pointer"
           >
-            {busy ? 'Deleting…' : 'Delete Item'}
+            {busy ? 'Deleting…' : 'Delete item'}
           </button>
         </div>
       </div>

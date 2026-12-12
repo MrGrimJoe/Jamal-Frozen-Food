@@ -315,7 +315,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 className="font-display text-base font-bold text-ink">
-              {isEditing ? `Edit Product — ${product?.name}` : 'Add New Product'}
+              {isEditing ? `Edit product — ${product?.name}` : 'Add new product'}
             </h2>
             <p className="text-xs text-ink-3 mt-0.5">
               {isEditing
@@ -337,12 +337,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           {/* Section 1: Basic Information */}
           <section className="space-y-3">
             <h3 className="text-[13px] font-semibold text-ink-2">
-              Basic Information
+              Basic information
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
                 <label htmlFor="product-product-name" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Product Name *
+                  Product name *
                 </label>
                 <input id="product-product-name"
                   type="text"
@@ -450,7 +450,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div>
                 <label htmlFor="product-barcode" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Barcode (Optional)
+                  Barcode (optional)
                 </label>
                 <input id="product-barcode"
                   type="text"
@@ -470,7 +470,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     className="text-xs font-semibold text-brand-ink hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>New Category</span>
+                    <span>New category</span>
                   </button>
                 </div>
 
@@ -516,7 +516,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div className="sm:col-span-2">
                 <label htmlFor="product-description" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Description (Optional)
+                  Description (optional)
                 </label>
                 <input id="product-description"
                   type="text"
@@ -530,7 +530,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               {/* Display Mode */}
               <div className="sm:col-span-2 border border-ink/[0.06] rounded-2xl p-3.5 bg-canvas space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink-2">Tile Display Mode</span>
+                  <span className="text-xs font-semibold text-ink-2">Tile display mode</span>
                   <div className="flex items-center gap-0.5 p-0.5 bg-rail rounded-lg">
                     {(
                       [
@@ -600,7 +600,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       </div>
                     )}
                     <label className="px-3.5 py-2 rounded-xl border border-ink/[0.1] bg-surface text-xs font-medium text-ink-2 hover:bg-slate-50 cursor-pointer">
-                      {uploadingImg ? 'Processing...' : imageUrl ? 'Replace Image' : 'Upload Product Photo'}
+                      {uploadingImg ? 'Processing…' : imageUrl ? 'Replace image' : 'Upload product photo'}
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -648,7 +648,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div>
                 <label htmlFor="product-purchase-cost" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Purchase Cost (Private)
+                  Purchase cost (private)
                 </label>
                 <input id="product-purchase-cost"
                   type="number"
@@ -664,7 +664,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div>
                 <label htmlFor="product-selling-price" className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  Selling Price *
+                  Selling price *
                 </label>
                 <input id="product-selling-price"
                   type="number"
@@ -683,12 +683,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           {/* Section 3: Inventory */}
           <section className="space-y-3 pt-4 border-t border-slate-100">
             <h3 className="text-[13px] font-semibold text-ink-2">
-              Inventory Control
+              Inventory control
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-[13px] font-medium text-ink-2 mb-1.5">
-                  {isEditing ? 'Current Stock (Adjust via Stock Management)' : 'Opening Stock Quantity'}
+                  {isEditing ? 'Current stock (adjust via stock management)' : 'Opening stock quantity'}
                 </label>
                 <input
                   type="number"
@@ -727,7 +727,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
-                  <span>{isActive ? 'Archive Product' : 'Restore Product'}</span>
+                  <span>{isActive ? 'Archive product' : 'Restore product'}</span>
                 </button>
 
                 {onViewStockHistory && product && (
@@ -737,7 +737,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     className="min-h-[38px] px-3 rounded-xl border border-ink/[0.1] text-xs font-medium text-ink-2 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
                   >
                     <History className="w-3.5 h-3.5" />
-                    <span>View Stock History</span>
+                    <span>View stock history</span>
                   </button>
                 )}
               </div>
@@ -786,7 +786,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   }}
                   className="min-h-[42px] px-4 rounded-xl border border-brand-ink bg-surface text-brand-ink text-sm font-semibold hover:bg-brand/[0.06] disabled:opacity-60 cursor-pointer"
                 >
-                  Save &amp; Add Another Size
+                  Save &amp; add another size
                 </button>
               )}
               <button
@@ -797,7 +797,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 }}
                 className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
               >
-                {busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Product'}
+                {busy ? 'Saving…' : isEditing ? 'Save changes' : 'Create product'}
               </button>
             </div>
           </div>

@@ -19,6 +19,7 @@ import type {
   VoidRecord,
 } from '../../shared/types.ts';
 import { cleanLabel, productLabel } from '../../shared/productLabel.ts';
+import { nextReceiptNumber, receiptDayPrefix } from '../../shared/receiptNumber.ts';
 import { computeInventoryOverview } from '../../shared/inventoryStatus.ts';
 
 function roundQty(n: number): number {
@@ -26,18 +27,10 @@ function roundQty(n: number): number {
 }
 
 function generateReceiptNumber(db: Database.Database, isoDate: string): string {
-  const day = isoDate.slice(0, 10).replace(/-/g, '');
-  const prefix = `JFF-${day}-`;
-  const row = db
-    .prepare('SELECT COUNT(*) as cnt FROM bills WHERE receipt_number LIKE ?')
-    .get(`${prefix}%`) as { cnt: number };
-  let seq = (row?.cnt ?? 0) + 1;
-  while (true) {
-    const candidate = `${prefix}${String(seq).padStart(4, '0')}`;
-    const exists = db.prepare('SELECT 1 FROM bills WHERE receipt_number = ?').get(candidate);
-    if (!exists) return candidate;
-    seq += 1;
-  }
+  const rows = db
+    .prepare('SELECT receipt_number FROM bills WHERE receipt_number LIKE ?')
+    .all(`${receiptDayPrefix(isoDate)}%`) as { receipt_number: string }[];
+  return nextReceiptNumber(isoDate, rows.map((r) => r.receipt_number));
 }
 
 function writeAudit(

@@ -1,5 +1,6 @@
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from './currency.ts';
+import { paymentLabel } from '../shared/paymentLabel.ts';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -108,7 +109,7 @@ export function buildPrintableReceiptHtml(
   <div class="meta">
     <div class="meta-row"><span>Receipt #:</span><span class="bold">${escapeHtml(bill.receipt_number)}</span></div>
     <div class="meta-row"><span>Date:</span><span>${escapeHtml(formatDateTime(bill.created_at))}</span></div>
-    <div class="meta-row"><span>Payment:</span><span>${escapeHtml(bill.payment_method.replace('_', ' '))}</span></div>
+    <div class="meta-row"><span>Payment:</span><span>${escapeHtml(paymentLabel(bill.payment_method))}</span></div>
     ${voidBanner}
   </div>
   <table>
@@ -144,7 +145,7 @@ export function buildPlainReceiptText(
     '--------------------------------',
     `Receipt: ${bill.receipt_number}`,
     `Date:    ${formatDateTime(bill.created_at)}`,
-    `Payment: ${bill.payment_method.replace('_', ' ')}`,
+    `Payment: ${paymentLabel(bill.payment_method)}`,
     ...(bill.status === 'voided' ? ['*** VOIDED RECEIPT ***'] : []),
     '--------------------------------',
   ];

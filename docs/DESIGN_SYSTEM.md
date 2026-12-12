@@ -9,6 +9,11 @@ The interface is a work tool used all day at a counter, so it favours legibility
 - **Sentence case** for labels, buttons and headings ("Low stock", "Add item"). No tracked all-caps labels.
 - **Colour carries meaning.** Teal is the brand and primary action. Amber means low stock, red means out of stock or destructive, green means confirmed or healthy. Nothing else is coloured for decoration.
 
+## Interaction
+
+- Nothing opens or changes on hover alone. Cards, rows and cards of figures expand only when clicked or tapped, which keeps behaviour identical on touch screens and avoids accidental pop-ups at a busy counter.
+- Payment methods are always shown through one helper (`src/shared/paymentLabel.ts`), so "Bank transfer" reads the same on screen, on receipts and in Excel exports.
+
 ## Colour tokens
 
 Defined in `src/index.css`. Use these utilities instead of raw hex values.
