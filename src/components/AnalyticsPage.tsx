@@ -690,7 +690,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       <div className="p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
         {tab === 'sales' && (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
               <ExpandableStatCard
                 label="Total sales"
                 value={formatPkr(data.salesOverview.totalSalesPaisa)}
@@ -714,6 +714,22 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     <div>Active days in period: <span className="tabular-nums font-semibold text-ink">{data.salesOverview.salesOverTime.length}</span></div>
                     <div>Voided bills: <span className="tabular-nums">{data.salesOverview.voidedCount}</span></div>
                   </>
+                }
+              />
+              <ExpandableStatCard
+                label="Unpaid (on credit)"
+                value={formatPkr(data.salesOverview.unpaidPaisa)}
+                valueClassName={data.salesOverview.unpaidPaisa > 0 ? 'text-amber-700' : ''}
+                subline={
+                  data.salesOverview.unpaidCount > 0
+                    ? `${data.salesOverview.unpaidCount} bill${data.salesOverview.unpaidCount === 1 ? '' : 's'} not yet paid`
+                    : 'Nothing owed'
+                }
+                details={
+                  <div>
+                    Credit sales from this period that are still unpaid. They are already included in total sales.
+                    Collect them from Billing, Bill history.
+                  </div>
                 }
               />
               <ExpandableStatCard
@@ -782,10 +798,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 }
               />
               <ExpandableStatCard
-                label="Collected sales"
+                label="Net sales"
                 value={formatPkr(data.profitOverview.grossRevenuePaisa)}
                 details={
-                  <div>Net collectible revenue after discounts across completed bills.</div>
+                  <div>Revenue after discounts across completed bills, including bills still unpaid.</div>
                 }
               />
             </div>

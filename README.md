@@ -5,12 +5,12 @@ installable app (PWA), keeps working without internet, and syncs to the server w
 
 ## Features
 
-- **Billing**: build a bill from the catalogue or by barcode/SKU, apply a fixed or percentage discount, take cash, bank transfer or other payment, print 58 mm, 80 mm or A4 receipts, void bills.
+- **Billing**: build a bill from the catalogue or by barcode/SKU, apply a fixed or percentage discount, take cash, bank transfer or other payment, print 58 mm, 80 mm or A4 receipts, void bills. Bills can also be saved as **unpaid** against a named customer (credit or udhar) and marked as paid later; see [docs/AUDIT_NOTES.md](docs/AUDIT_NOTES.md).
 - **Inventory**: items with brand, size/pack, category, unit, cost and price; low-stock and out-of-stock alerts; receive stock, adjust stock, and a full stock ledger. See [docs/CATALOG_BRANDS_SIZES.md](docs/CATALOG_BRANDS_SIZES.md).
 - **Analytics**: sales, gross profit, product and category performance, and inventory overview for any date range, with Excel export.
 - **Offline and sync**: data is stored in IndexedDB. Changes made offline are queued and synced on reconnect, with a reconciliation list for stock conflicts between devices.
 - **Backups**: encrypted (AES-256-GCM) archives, optionally uploaded to Backblaze B2 and verified after upload.
-- **Single owner login** with signed sessions and a list of active devices.
+- **Single owner login** with signed sessions and a list of active devices. Reloading the page keeps you signed in (HttpOnly cookie, rotated on each load); locking the app signs out.
 
 ## Tech stack
 

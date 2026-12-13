@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   Eye,
+  HandCoins,
   History,
   Info,
   Minus,
@@ -41,7 +42,15 @@ import { ExpandableDrawer } from './ExpandableDrawer.tsx';
 import { productLabel } from '../shared/productLabel.ts';
 import { ReceiptView } from './ReceiptView.tsx';
 import { ModalFrame } from './ModalFrame.tsx';
-import { paymentLabel } from '../shared/paymentLabel.ts';
+import { billPaymentLabel, paymentLabel } from '../shared/paymentLabel.ts';
+import {
+  CUSTOMER_NAME_MAX,
+  CUSTOMER_PHONE_MAX,
+  balancesByCustomer,
+  isUnpaid,
+  outstandingPaisa,
+  type CreditDraft,
+} from '../shared/credit.ts';
 
 interface BillingPageProps {
   products: Product[];
@@ -51,6 +60,9 @@ interface BillingPageProps {
   discountType: DiscountType;
   discountValue: number;
   paymentMethod: PaymentMethod;
+  credit: CreditDraft;
+  onChangeCredit: (next: CreditDraft) => void;
+  onSettleBill: (billId: string, method: PaymentMethod) => Promise<void>;
   onAddToCart: (product: Product) => string | null;
   onUpdateCartQty: (productId: string, qty: number) => string | null;
   onRemoveFromCart: (productId: string) => void;
@@ -173,8 +185,25 @@ const ExpandableBillHistoryRow: React.FC<{
   bill: BillWithItems;
   onOpenReceipt: () => void;
   onRequestVoid: () => void;
-}> = ({ bill, onOpenReceipt, onRequestVoid }) => {
+  onSettle: (method: PaymentMethod) => Promise<void>;
+}> = ({ bill, onOpenReceipt, onRequestVoid, onSettle }) => {
   const { expanded, toggle: togglePin } = useDisclosure();
+  const [settling, setSettling] = useState(false);
+  const [settleError, setSettleError] = useState<string | null>(null);
+  const owed = isUnpaid(bill);
+  const wasCredit = !owed && Boolean(bill.customer_name);
+
+  const settle = async (method: PaymentMethod) => {
+    setSettling(true);
+    setSettleError(null);
+    try {
+      await onSettle(method);
+    } catch (err) {
+      setSettleError(err instanceof Error ? err.message : 'Could not mark this bill as paid.');
+    } finally {
+      setSettling(false);
+    }
+  };
 
   return (
     <div className="transition-colors hover:bg-slate-50/70">
@@ -213,25 +242,27 @@ const ExpandableBillHistoryRow: React.FC<{
 
         <div className="hidden md:block md:col-span-2 text-xs text-ink-2">
           {bill.items.length} line{bill.items.length === 1 ? '' : 's'} ·{' '}
-          {paymentLabel(bill.payment_method)}
+          {bill.customer_name ? bill.customer_name : paymentLabel(bill.payment_method)}
         </div>
 
         <div className="col-span-3 sm:col-span-2 text-xs">
-          <span
-            className={
-              bill.status === 'voided'
-                ? 'text-red-700 font-semibold'
-                : bill.pending_sync
-                  ? 'text-amber-700 font-medium'
-                  : 'text-emerald-700 font-medium'
-            }
-          >
-            {bill.status === 'voided'
-              ? 'Voided'
-              : bill.pending_sync
-                ? 'Pending sync'
-                : 'Completed'}
-          </span>
+          {owed ? (
+            <span className="inline-block px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+              Unpaid
+            </span>
+          ) : (
+            <span
+              className={
+                bill.status === 'voided'
+                  ? 'text-red-700 font-semibold'
+                  : bill.pending_sync
+                    ? 'text-amber-700 font-medium'
+                    : 'text-emerald-700 font-medium'
+              }
+            >
+              {bill.status === 'voided' ? 'Voided' : bill.pending_sync ? 'Pending sync' : 'Completed'}
+            </span>
+          )}
         </div>
 
         <div className="col-span-4 sm:col-span-4 md:col-span-2 flex items-center justify-end gap-2">
@@ -260,9 +291,7 @@ const ExpandableBillHistoryRow: React.FC<{
             <div className="flex flex-wrap items-center justify-between gap-2 text-ink-3">
               <span>
                 Payment:{' '}
-                <strong className="text-ink">
-                  {paymentLabel(bill.payment_method)}
-                </strong>
+                <strong className="text-ink">{billPaymentLabel(bill)}</strong>
                 {' · '}
                 {formatDateTime(bill.created_at)}
               </span>
@@ -271,6 +300,44 @@ const ExpandableBillHistoryRow: React.FC<{
                 {bill.discount_paisa > 0 ? ` · Discount -${formatPkr(bill.discount_paisa)}` : ''}
               </span>
             </div>
+
+            {owed && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 space-y-2">
+                <div className="text-amber-900">
+                  <span className="font-semibold">{formatPkr(bill.total_paisa)}</span> owed by{' '}
+                  <span className="font-semibold">{bill.customer_name || 'customer'}</span>
+                  {bill.customer_phone ? ` · ${bill.customer_phone}` : ''}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-amber-900 font-medium">Mark as paid by</span>
+                  {(
+                    [
+                      { id: 'cash', label: 'Cash' },
+                      { id: 'bank_transfer', label: 'Bank transfer' },
+                      { id: 'other', label: 'Other' },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      disabled={settling}
+                      onClick={() => settle(m.id)}
+                      className="min-h-[34px] px-3 rounded-lg border border-amber-300 bg-surface text-amber-900 font-medium hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                {settleError && <div className="text-red-700">{settleError}</div>}
+              </div>
+            )}
+
+            {wasCredit && bill.status === 'completed' && (
+              <div className="text-ink-3">
+                Sold on credit to <span className="font-medium text-ink">{bill.customer_name}</span>
+                {bill.paid_at ? `. Paid by ${paymentLabel(bill.payment_method).toLowerCase()} on ${formatDateTime(bill.paid_at)}.` : '.'}
+              </div>
+            )}
 
             <div className="divide-y divide-slate-200/70 bg-surface rounded-lg border border-ink/[0.05] px-3">
               {bill.items.map((it) => (
@@ -335,6 +402,9 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   onClearCart,
   onChangeDiscount,
   onChangePaymentMethod,
+  credit,
+  onChangeCredit,
+  onSettleBill,
   onCompleteBill,
   onVoidBill,
   onBackToItems,
@@ -346,6 +416,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   const [voidTarget, setVoidTarget] = useState<BillWithItems | null>(null);
   const [voidReason, setVoidReason] = useState('');
   const [historySearch, setHistorySearch] = useState('');
+  const [historyView, setHistoryView] = useState<'all' | 'unpaid'>('all');
   const [historyDate, setHistoryDate] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -376,14 +447,21 @@ export const BillingPage: React.FC<BillingPageProps> = ({
     return { subtotalPaisa, discountPaisa, finalTotalPaisa };
   }, [cartItems, discountType, discountValue]);
 
+  const owedTotalPaisa = useMemo(() => outstandingPaisa(bills), [bills]);
+  const unpaidBillCount = useMemo(() => bills.filter(isUnpaid).length, [bills]);
+  const customerBalances = useMemo(() => balancesByCustomer(bills), [bills]);
+
   const filteredHistory = useMemo(() => {
     return bills.filter((b) => {
+      if (historyView === 'unpaid' && !isUnpaid(b)) return false;
       if (
         historySearch.trim() &&
         !matchesTextQuery(
           [
             b.receipt_number,
-            paymentLabel(b.payment_method),
+            billPaymentLabel(b),
+            b.customer_name ?? '',
+            b.customer_phone ?? '',
             b.status,
             ...b.items.map((it) => it.product_name_snapshot),
           ],
@@ -397,7 +475,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
       }
       return true;
     });
-  }, [bills, historySearch, historyDate]);
+  }, [bills, historySearch, historyDate, historyView]);
 
   const handleQuickAdd = (product: Product) => {
     const err = onAddToCart(product);
@@ -476,10 +554,12 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-ink">
-                Bill completed — {completedBill.receipt_number}
+                {isUnpaid(completedBill) ? 'Saved as unpaid' : 'Bill completed'} — {completedBill.receipt_number}
               </h2>
               <p className="text-xs text-ink-3 mt-0.5">
-                Sale saved and stock updated
+                {isUnpaid(completedBill)
+                  ? `${formatPkr(completedBill.total_paisa)} owed by ${completedBill.customer_name}. Stock updated`
+                  : 'Sale saved and stock updated'}
                 {completedBill.pending_sync ? ' · Will sync to the server when online' : ''}
               </p>
             </div>
@@ -729,24 +809,33 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               <h3 className="text-[13px] font-semibold text-ink-2 mb-2.5">
                 Payment method
               </h3>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 {(
                   [
                     { id: 'cash', label: 'Cash', icon: Banknote },
                     { id: 'bank_transfer', label: 'Bank', icon: Building2 },
                     { id: 'other', label: 'Other', icon: Wallet },
+                    { id: 'credit', label: 'Unpaid', icon: HandCoins },
                   ] as const
                 ).map((m) => {
                   const Icon = m.icon;
-                  const active = paymentMethod === m.id;
+                  const active = m.id === 'credit' ? credit.on : !credit.on && paymentMethod === m.id;
                   return (
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => onChangePaymentMethod(m.id)}
-                      className={`min-h-[52px] px-2 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      onClick={() => {
+                        if (m.id === 'credit') {
+                          onChangeCredit({ ...credit, on: true });
+                        } else {
+                          onChangeCredit({ ...credit, on: false });
+                          onChangePaymentMethod(m.id);
+                        }
+                      }}
+                      aria-pressed={active}
+                      className={`min-h-[52px] px-1 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                         active
-                          ? 'border-brand-ink bg-teal-50/70 text-brand-ink shadow-xs'
+                          ? 'border-brand-ink bg-brand-tint text-brand-ink shadow-xs'
                           : 'border-ink/[0.08] bg-surface text-ink-2 hover:bg-slate-50'
                       }`}
                     >
@@ -756,6 +845,44 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   );
                 })}
               </div>
+
+              {credit.on && (
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2.5">
+                  <p className="text-xs text-amber-800">
+                    Sold on credit. The bill is recorded as unpaid until you mark it as paid in Bill history.
+                  </p>
+                  <div>
+                    <label htmlFor="credit-customer" className="block text-[13px] font-medium text-ink-2 mb-1">
+                      Customer name *
+                    </label>
+                    <input
+                      id="credit-customer"
+                      type="text"
+                      value={credit.name}
+                      onChange={(e) => onChangeCredit({ ...credit, name: e.target.value })}
+                      maxLength={CUSTOMER_NAME_MAX}
+                      autoComplete="off"
+                      placeholder="Who owes this?"
+                      className="w-full min-h-[40px] px-3 text-sm border border-slate-300/80 rounded-xl bg-surface text-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="credit-phone" className="block text-[13px] font-medium text-ink-2 mb-1">
+                      Phone (optional)
+                    </label>
+                    <input
+                      id="credit-phone"
+                      type="tel"
+                      value={credit.phone}
+                      onChange={(e) => onChangeCredit({ ...credit, phone: e.target.value })}
+                      maxLength={CUSTOMER_PHONE_MAX}
+                      autoComplete="off"
+                      placeholder="03xx-xxxxxxx"
+                      className="w-full min-h-[40px] px-3 text-sm border border-slate-300/80 rounded-xl bg-surface text-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="pt-3.5 border-t border-slate-100 space-y-2 text-[13.5px]">
@@ -777,11 +904,13 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
             <button
               type="button"
-              disabled={busy || cartItems.length === 0}
+              disabled={busy || cartItems.length === 0 || (credit.on && !credit.name.trim())}
               onClick={handleCheckout}
               className="w-full min-h-[48px] rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-45 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
             >
-              {busy ? 'Completing bill…' : `Complete bill · ${formatPkr(totals.finalTotalPaisa)}`}
+              {busy
+                ? 'Completing bill…'
+                : `${credit.on ? 'Save as unpaid' : 'Complete bill'} · ${formatPkr(totals.finalTotalPaisa)}`}
             </button>
           </div>
         </div>
@@ -796,7 +925,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   type="search"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search receipt # or item name (e.g. paratha)..."
+                  placeholder="Search receipt, customer or item"
                   className="w-full min-h-[40px] pl-9 pr-3 text-sm border border-ink/[0.1] rounded-xl bg-surface text-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink"
                 />
                 {historySearch.trim().length > 0 && filteredHistory.length > 0 && (
@@ -849,9 +978,61 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             </span>
           </div>
 
+          {(unpaidBillCount > 0 || historyView === 'unpaid') && (
+            <div className="no-print rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-medium text-amber-800">Owed to you (unpaid bills)</div>
+                  <div className="text-2xl font-bold text-ink tabular-nums mt-0.5">{formatPkr(owedTotalPaisa)}</div>
+                  <div className="text-xs text-amber-800 mt-0.5">
+                    {unpaidBillCount} bill{unpaidBillCount === 1 ? '' : 's'} from {customerBalances.length} customer
+                    {customerBalances.length === 1 ? '' : 's'}
+                  </div>
+                </div>
+                <div className="inline-flex p-0.5 rounded-lg bg-surface border border-amber-200" role="group" aria-label="Show bills">
+                  {(
+                    [
+                      { id: 'all', label: 'All bills' },
+                      { id: 'unpaid', label: 'Unpaid only' },
+                    ] as const
+                  ).map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      aria-pressed={historyView === v.id}
+                      onClick={() => setHistoryView(v.id)}
+                      className={`min-h-[34px] px-3 rounded-md text-xs font-medium cursor-pointer ${
+                        historyView === v.id ? 'bg-amber-100 text-amber-900' : 'text-amber-800 hover:bg-amber-50'
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {historyView === 'unpaid' && customerBalances.length > 0 && (
+                <div className="bg-surface rounded-xl border border-amber-200 divide-y divide-amber-100 text-sm">
+                  {customerBalances.map((c) => (
+                    <div key={c.name} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-medium text-ink truncate">{c.name}</div>
+                        <div className="text-xs text-ink-3">
+                          {c.billCount} bill{c.billCount === 1 ? '' : 's'}
+                          {c.phone ? ` · ${c.phone}` : ''} · since {formatDateTime(c.oldestIso)}
+                        </div>
+                      </div>
+                      <div className="font-bold text-ink tabular-nums shrink-0">{formatPkr(c.owedPaisa)}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {filteredHistory.length === 0 ? (
             <div className="no-print bg-surface border border-ink/[0.07] rounded-2xl p-10 text-center text-sm text-ink-3">
-              No receipts found matching your criteria.
+              {historyView === 'unpaid' ? 'Nothing is owed. Every bill has been paid.' : 'No receipts found matching your criteria.'}
             </div>
           ) : (
             <div className="no-print bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
@@ -865,6 +1046,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               <div className="divide-y divide-slate-100">
                 {filteredHistory.map((b) => (
                   <ExpandableBillHistoryRow
+                    onSettle={(method) => onSettleBill(b.id, method)}
                     key={b.id}
                     bill={b}
                     onOpenReceipt={() => {

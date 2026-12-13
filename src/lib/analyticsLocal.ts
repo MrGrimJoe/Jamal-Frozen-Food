@@ -1,5 +1,6 @@
 import type { AnalyticsData, BillWithItems, Category, Product } from '../shared/types.ts';
 import { computeInventoryOverview } from '../shared/inventoryStatus.ts';
+import { isUnpaid } from '../shared/credit.ts';
 
 function roundQty(n: number): number {
   return Math.round(n * 1000) / 1000;
@@ -83,6 +84,8 @@ export function computeLocalAnalytics(
     range: { start: startIso, end: endIso },
     salesOverview: {
       totalSalesPaisa,
+      unpaidPaisa: completed.filter(isUnpaid).reduce((sum, b) => sum + b.total_paisa, 0),
+      unpaidCount: completed.filter(isUnpaid).length,
       billCount: completed.length,
       voidedCount,
       itemsSoldQty,

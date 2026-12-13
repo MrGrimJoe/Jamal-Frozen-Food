@@ -371,3 +371,80 @@ describe('Jamal Frozen Food POS — Comprehensive System Tests', () => {
     expect(matchesTextQuery(['JFF-2026-0001', 'Chicken Paratha Pack'], 'paratha')).toBe(true);
   });
 });
+
+describe('Staying signed in across reloads', () => {
+  let conn: DbConnection;
+  let server: http.Server;
+  let baseUrl = '';
+
+  beforeEach(async () => {
+    conn = initDatabase(':memory:');
+    server = http.createServer(createApiApp(conn.db));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    conn.close();
+  });
+
+  const post = (path: string, body?: unknown, headers: Record<string, string> = {}) =>
+    fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body ?? {}),
+    });
+  const cookieOf = (res: Response) => (res.headers.get('set-cookie') ?? '').split(';')[0];
+
+  it('sets an HttpOnly, same-site cookie on sign-in and the cookie alone cannot call the API', async () => {
+    await post('/api/auth/setup', { password: 'a-strong-passphrase' });
+    const login = await post('/api/auth/login', { password: 'a-strong-passphrase' });
+    const setCookie = login.headers.get('set-cookie') ?? '';
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/SameSite=Strict/i);
+
+    // Cookie only (no Authorization header) must not authenticate normal API calls.
+    const viaCookie = await fetch(`${baseUrl}/api/auth/sessions`, { headers: { Cookie: cookieOf(login) } });
+    expect(viaCookie.status).toBe(401);
+  });
+
+  it('resume gives a new working token, rotates the session, and the old token stops working', async () => {
+    await post('/api/auth/setup', { password: 'a-strong-passphrase' });
+    const login = await post('/api/auth/login', { password: 'a-strong-passphrase' });
+    const oldToken = ((await login.json()) as { token: string }).token;
+
+    const resumed = await post('/api/auth/resume', {}, { Cookie: cookieOf(login) });
+    expect(resumed.status).toBe(200);
+    const fresh = (await resumed.json()) as { token: string };
+    expect(fresh.token).toBeTruthy();
+    expect(fresh.token).not.toBe(oldToken);
+
+    const withNew = await fetch(`${baseUrl}/api/auth/sessions`, { headers: { Authorization: `Bearer ${fresh.token}` } });
+    expect(withNew.status).toBe(200);
+    const withOld = await fetch(`${baseUrl}/api/auth/sessions`, { headers: { Authorization: `Bearer ${oldToken}` } });
+    expect(withOld.status).toBe(401);
+
+    // Replaying the old cookie (for example a stolen copy) no longer works.
+    const replay = await post('/api/auth/resume', {}, { Cookie: cookieOf(login) });
+    expect(replay.status).toBe(401);
+
+    // The device appears once in the session list, not once per reload.
+    const list = (await (await fetch(`${baseUrl}/api/auth/sessions`, {
+      headers: { Authorization: `Bearer ${fresh.token}` },
+    })).json()) as { sessions: unknown[] };
+    expect(list.sessions).toHaveLength(2); // setup session + this login's rotated session
+  });
+
+  it('refuses to resume without a cookie, and signing out ends the cookie session', async () => {
+    expect((await post('/api/auth/resume')).status).toBe(401);
+
+    await post('/api/auth/setup', { password: 'a-strong-passphrase' });
+    const login = await post('/api/auth/login', { password: 'a-strong-passphrase' });
+    const token = ((await login.json()) as { token: string }).token;
+    const logout = await post('/api/auth/logout', {}, { Authorization: `Bearer ${token}` });
+    expect(logout.status).toBe(200);
+    expect(logout.headers.get('set-cookie') ?? '').toMatch(/Max-Age=0/);
+    expect((await post('/api/auth/resume', {}, { Cookie: cookieOf(login) })).status).toBe(401);
+  });
+});

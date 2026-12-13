@@ -23,6 +23,7 @@ import {
   localUpsertCategory,
   localUpsertProduct,
   localVoidBillAtomic,
+  localSettleBillAtomic,
   resolveConflictRecord,
   saveDraftCart,
 } from './lib/indexedDb.ts';
@@ -41,6 +42,7 @@ import type {
   StockReceiptWithItems,
   SyncConflict,
 } from './shared/types.ts';
+import { EMPTY_CREDIT, type CreditDraft } from './shared/credit.ts';
 
 const INITIAL_SETTINGS: BusinessSettings = {
   id: 1,
@@ -84,6 +86,8 @@ export default function App() {
   const [discountType, setDiscountType] = useState<DiscountType>('none');
   const [discountValue, setDiscountValue] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  // Credit sale: leave the bill unpaid against a named customer. Not saved with the draft cart.
+  const [credit, setCredit] = useState<CreditDraft>(EMPTY_CREDIT);
 
   // Synchronization State
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(isOnline ? 'online_synced' : 'offline');
@@ -135,6 +139,15 @@ export default function App() {
             envPasswordActive: boolean;
           };
           if (active) setAuthStatus(data);
+          // Reloading the page must not sign the owner out: trade the HttpOnly session cookie for a
+          // fresh in-memory token. If there is no valid cookie this simply fails and the sign-in screen shows.
+          if (data.initialized) {
+            const resumed = await fetch('/api/auth/resume', { method: 'POST' }).catch(() => null);
+            if (resumed?.ok) {
+              const session = (await resumed.json()) as { token?: string };
+              if (active && session.token) setAuthToken(session.token);
+            }
+          }
         }
       } catch {
         // Offline or server unreachable
@@ -325,6 +338,7 @@ export default function App() {
 
   const handleClearCart = useCallback(() => {
     persistCart([], 'none', 0, 'cash');
+    setCredit(EMPTY_CREDIT);
   }, [persistCart]);
 
   const handleCompleteBill = async (): Promise<BillWithItems> => {
@@ -333,11 +347,21 @@ export default function App() {
       discountType,
       discountValue,
       paymentMethod,
+      onCredit: credit.on,
+      customerName: credit.name,
+      customerPhone: credit.phone,
       allowOversell: settings.allow_oversell === 1,
     });
+    setCredit(EMPTY_CREDIT);
     await refreshFromIndexedDb();
     triggerSync();
     return completed;
+  };
+
+  const handleSettleBill = async (billId: string, method: PaymentMethod) => {
+    await localSettleBillAtomic(billId, method);
+    await refreshFromIndexedDb();
+    triggerSync();
   };
 
   const handleVoidBill = async (billId: string, reason: string) => {
@@ -520,7 +544,10 @@ export default function App() {
             onClearCart={handleClearCart}
             onChangeDiscount={(t, v) => persistCart(cartItems, t, v, paymentMethod)}
             onChangePaymentMethod={(m) => persistCart(cartItems, discountType, discountValue, m)}
+            credit={credit}
+            onChangeCredit={setCredit}
             onCompleteBill={handleCompleteBill}
+            onSettleBill={handleSettleBill}
             onVoidBill={handleVoidBill}
             onBackToItems={() => setSection('items')}
           />

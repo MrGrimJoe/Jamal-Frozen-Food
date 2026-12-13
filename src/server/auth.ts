@@ -284,3 +284,67 @@ export function changeOwnerPassword(
 
   tx();
 }
+
+// ---------------------------------------------------------------------------
+// Staying signed in across page reloads
+//
+// The browser keeps the session token only in memory, so a reload would sign the owner out. To avoid that
+// without putting the token anywhere scripts can read it, the server also sets it in an HttpOnly cookie.
+// API routes ignore that cookie (they accept the Authorization header only, so the cookie cannot be used
+// to forge requests from another site). Only POST /api/auth/resume reads it: it swaps the cookie's session
+// for a fresh one and hands the new token back to the page, which keeps it in memory again.
+// ---------------------------------------------------------------------------
+
+export const SESSION_COOKIE = 'jff_session';
+
+export function readCookie(header: string | undefined, name: string): string | null {
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq === -1) continue;
+    if (part.slice(0, eq).trim() === name) {
+      const value = part.slice(eq + 1).trim();
+      return value ? decodeURIComponent(value) : null;
+    }
+  }
+  return null;
+}
+
+export function sessionCookie(token: string, expiresAt: string, secure: boolean): string {
+  const maxAge = Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
+}
+
+export function clearedSessionCookie(secure: boolean): string {
+  return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure ? '; Secure' : ''}`;
+}
+
+/**
+ * Exchanges a still-valid session token for a brand new session on the same device and revokes the old one,
+ * so a stolen cookie stops working as soon as the real owner reloads. Returns null if the token is not valid.
+ */
+export function resumeSession(
+  db: Database.Database,
+  token: string,
+  userAgent: string,
+  ipAddress: string
+): { token: string; expiresAt: string; username: string } | null {
+  const nowIso = new Date().toISOString();
+  const row = db
+    .prepare(
+      `SELECT s.id, s.user_id, s.device_label, s.expires_at, s.revoked_at, u.username
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ?`
+    )
+    .get(hashToken(token)) as
+    | { id: string; user_id: string; device_label: string; expires_at: string; revoked_at: string | null; username: string }
+    | undefined;
+  if (!row || row.revoked_at || row.expires_at <= nowIso) return null;
+
+  const rotate = db.transaction(() => {
+    db.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?').run(nowIso, row.id);
+    return createSession(db, row.user_id, row.device_label, userAgent, ipAddress);
+  });
+  const next = rotate();
+  return { token: next.token, expiresAt: next.expiresAt, username: row.username };
+}

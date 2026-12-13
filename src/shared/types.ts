@@ -1,5 +1,7 @@
 export type ProductDisplayMode = 'image' | 'initials' | 'icon';
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'other';
+/** 'unpaid' = sold on credit and still owed. Older bills have no value and count as paid. */
+export type PaymentStatus = 'paid' | 'unpaid';
 export type DiscountType = 'none' | 'fixed' | 'percent';
 export type BillStatus = 'completed' | 'voided';
 export type MovementType =
@@ -70,6 +72,11 @@ export interface Bill {
   discount_paisa: number;
   total_paisa: number;
   payment_method: PaymentMethod;
+  payment_status?: PaymentStatus;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  /** When the money was received. For credit bills this is the settlement time. */
+  paid_at?: string | null;
   status: BillStatus;
   device_id: string;
   created_at: string;
@@ -150,6 +157,7 @@ export type SyncOperationType =
   | 'DELETE_PRODUCT'
   | 'COMPLETE_BILL'
   | 'VOID_BILL'
+  | 'SETTLE_BILL'
   | 'RECEIVE_STOCK'
   | 'ADJUST_STOCK'
   | 'UPDATE_SETTINGS';
@@ -211,6 +219,9 @@ export interface AnalyticsData {
     billCount: number;
     voidedCount: number;
     itemsSoldQty: number;
+    /** Sold on credit in this period and still unpaid. */
+    unpaidPaisa: number;
+    unpaidCount: number;
     salesOverTime: Array<{ date: string; salesPaisa: number; bills: number }>;
   };
   profitOverview: {

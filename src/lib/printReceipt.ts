@@ -1,6 +1,7 @@
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from './currency.ts';
-import { paymentLabel } from '../shared/paymentLabel.ts';
+import { billPaymentLabel } from '../shared/paymentLabel.ts';
+import { isUnpaid } from '../shared/credit.ts';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -109,7 +110,8 @@ export function buildPrintableReceiptHtml(
   <div class="meta">
     <div class="meta-row"><span>Receipt #:</span><span class="bold">${escapeHtml(bill.receipt_number)}</span></div>
     <div class="meta-row"><span>Date:</span><span>${escapeHtml(formatDateTime(bill.created_at))}</span></div>
-    <div class="meta-row"><span>Payment:</span><span>${escapeHtml(paymentLabel(bill.payment_method))}</span></div>
+    <div class="meta-row"><span>Payment:</span><span>${escapeHtml(isUnpaid(bill) ? 'Unpaid (on credit)' : billPaymentLabel(bill))}</span></div>
+    ${bill.customer_name ? `<div class="meta-row"><span>Customer:</span><span>${escapeHtml(bill.customer_name)}</span></div>` : ''}
     ${voidBanner}
   </div>
   <table>
@@ -127,6 +129,7 @@ export function buildPrintableReceiptHtml(
     <div class="sum-row"><span>Subtotal</span><span>${escapeHtml(formatPkr(bill.subtotal_paisa))}</span></div>
     ${discountRow}
     <div class="grand-total"><span>TOTAL</span><span>${escapeHtml(formatPkr(bill.total_paisa))}</span></div>
+    ${isUnpaid(bill) ? `<div style="margin-top:8px;padding:5px;border:1.5px solid #000;text-align:center;font-weight:700;">AMOUNT DUE: ${escapeHtml(formatPkr(bill.total_paisa))}</div>` : ''}
   </div>
   ${footer}
   <button class="print-btn" onclick="window.print()">Print Receipt</button>
@@ -145,7 +148,8 @@ export function buildPlainReceiptText(
     '--------------------------------',
     `Receipt: ${bill.receipt_number}`,
     `Date:    ${formatDateTime(bill.created_at)}`,
-    `Payment: ${paymentLabel(bill.payment_method)}`,
+    `Payment: ${isUnpaid(bill) ? 'Unpaid (on credit)' : billPaymentLabel(bill)}`,
+    ...(bill.customer_name ? [`Customer: ${bill.customer_name}`] : []),
     ...(bill.status === 'voided' ? ['*** VOIDED RECEIPT ***'] : []),
     '--------------------------------',
   ];
@@ -162,6 +166,7 @@ export function buildPlainReceiptText(
     lines.push(`Discount: -${formatPkr(bill.discount_paisa)}`);
   }
   lines.push(`TOTAL:    ${formatPkr(bill.total_paisa)}`);
+  if (isUnpaid(bill)) lines.push(`AMOUNT DUE: ${formatPkr(bill.total_paisa)}`);
   if (settings.receipt_footer) {
     lines.push('--------------------------------');
     lines.push(settings.receipt_footer);

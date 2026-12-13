@@ -38,7 +38,11 @@ Every screen was exercised at 1440, 1024, 768, 390 and 360 px, and the API was t
 - **Labels:** sentence case throughout, one shared payment label ("Bank transfer") on screen, receipts and exports, and stale hover hints removed.
 - **Sign-in screen:** the logo was a blank teal square; it now shows the app icon.
 
+## Credit sales and staying signed in (December 2026)
+- **Credit sales (udhar):** a bill can be saved as **Unpaid** against a named customer (name required, phone optional). Stock is deducted at the time of sale, and the sale counts in total sales, but it is shown separately as owed. In Billing, Bill history, the owed total, the unpaid filter and a per-customer balance list let you chase payments, and each unpaid bill has a **Mark as paid by cash / bank transfer / other** action. Works offline and syncs. Receipts print "Unpaid (on credit)", the customer and an **AMOUNT DUE** line. Analytics adds an **Unpaid (on credit)** card, and "Collected sales" is renamed **Net sales** because it always included unpaid bills. Excel export has Payment Status, Customer, Customer Phone and Paid On columns.
+- **Data model:** migration `0003_credit_sales.sql` adds `payment_status`, `customer_name`, `customer_phone` and `paid_at` to `bills`. Existing bills become `paid`. While a bill is unpaid its `payment_method` is the placeholder `other`, because SQLite cannot widen the original CHECK constraint without rebuilding the table; always read `payment_status`.
+- **Margins while billing:** the billing screens (cart, checkout, history, receipts) never show cost, profit or margin; cost is only visible in Analytics and in the product and stock forms.
+- **Reload no longer signs you out.** The server also sets an HttpOnly, SameSite=Strict cookie; on page load the app calls `POST /api/auth/resume`, which replaces that session with a fresh one and returns a new token to memory. The token is still never in `localStorage`, `sessionStorage` or any cookie scripts can read, and API routes ignore the cookie. Locking the app signs out and clears the cookie.
+
 ## Still open (needs a decision)
 - The Cloudflare Worker only serves health, bootstrap and image upload; login and the rest are not implemented there.
-- Reloading the page signs you out because the session token is only kept in memory.
-- Analytics still shows profit and margin.

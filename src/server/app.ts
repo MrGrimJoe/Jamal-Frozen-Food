@@ -2,6 +2,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import type Database from 'better-sqlite3';
+import type { PaymentMethod } from '../shared/types.ts';
 import {
   AuthRateLimiter,
   changeOwnerPassword,
@@ -11,6 +12,11 @@ import {
   setupOwnerAccount,
   verifyOwnerCredentials,
   type AuthenticatedRequest,
+  SESSION_COOKIE,
+  clearedSessionCookie,
+  readCookie,
+  resumeSession,
+  sessionCookie,
 } from './auth.ts';
 import {
   decryptAndVerifyBackup,
@@ -39,6 +45,7 @@ import {
   upsertCategory,
   upsertProduct,
   voidBill,
+  settleBill,
 } from './services/posService.ts';
 import { getR2Config, saveProductImage } from './services/r2Service.ts';
 import type { SessionInfo, SyncQueueItem } from '../shared/types.ts';
@@ -48,6 +55,7 @@ export function createApiApp(db: Database.Database) {
   const authLimiter = new AuthRateLimiter(12, 15 * 60 * 1000);
 
   app.set('trust proxy', 1);
+  const isSecure = (req: express.Request) => req.secure || req.headers['x-forwarded-proto'] === 'https';
   app.use(express.json({ limit: '12mb' }));
 
   app.use((_req, res, next) => {
@@ -101,6 +109,7 @@ export function createApiApp(db: Database.Database) {
         ip
       );
       authLimiter.reset(`setup:${ip}`);
+      res.setHeader('Set-Cookie', sessionCookie(session.token, session.expiresAt, isSecure(req)));
       res.status(201).json({
         token: session.token,
         expiresAt: session.expiresAt,
@@ -140,6 +149,7 @@ export function createApiApp(db: Database.Database) {
       req.headers['user-agent'] || '',
       ip
     );
+    res.setHeader('Set-Cookie', sessionCookie(session.token, session.expiresAt, isSecure(req)));
     res.json({
       token: session.token,
       expiresAt: session.expiresAt,
@@ -147,11 +157,27 @@ export function createApiApp(db: Database.Database) {
     });
   });
 
+  // Called when the page loads: trades the HttpOnly cookie for a fresh in-memory token (see auth.ts).
+  app.post('/api/auth/resume', (req, res) => {
+    const cookieToken = readCookie(req.headers.cookie, SESSION_COOKIE);
+    const resumed = cookieToken
+      ? resumeSession(db, cookieToken, req.headers['user-agent'] || '', req.ip || 'unknown')
+      : null;
+    if (!resumed) {
+      res.setHeader('Set-Cookie', clearedSessionCookie(isSecure(req)));
+      res.status(401).json({ error: 'No active session' });
+      return;
+    }
+    res.setHeader('Set-Cookie', sessionCookie(resumed.token, resumed.expiresAt, isSecure(req)));
+    res.json(resumed);
+  });
+
   const authMiddleware = requireAuth(db);
 
   app.post('/api/auth/logout', authMiddleware, (req: AuthenticatedRequest, res) => {
     const now = new Date().toISOString();
     db.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?').run(now, req.auth!.sessionId);
+    res.setHeader('Set-Cookie', clearedSessionCookie(isSecure(req)));
     res.json({ ok: true });
   });
 
@@ -287,6 +313,20 @@ export function createApiApp(db: Database.Database) {
       res.status(result.duplicate ? 200 : 201).json(result);
     } catch (err) {
       res.status(400).json({ error: friendlyError(err, 'Billing failed') });
+    }
+  });
+
+  app.post('/api/bills/:id/settle', authMiddleware, (req, res) => {
+    try {
+      const { payment_method, paid_at, device_id } = req.body as {
+        payment_method?: PaymentMethod;
+        paid_at?: string;
+        device_id?: string;
+      };
+      const result = settleBill(db, String(req.params.id), payment_method as PaymentMethod, paid_at, device_id || 'server');
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: friendlyError(err, 'Failed to mark bill as paid') });
     }
   });
 

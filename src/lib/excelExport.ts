@@ -8,6 +8,7 @@ import type {
   StockReceiptWithItems,
 } from '../shared/types.ts';
 import { paisaToPkr } from './currency.ts';
+import { paymentLabel } from '../shared/paymentLabel.ts';
 
 export interface ExportHistoryDataset {
   generatedAt: string;
@@ -124,7 +125,11 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
     { header: 'Receipt Number', key: 'receiptNumber', width: 22 },
     { header: 'Date & Time', key: 'createdAt', width: 24 },
     { header: 'Status', key: 'status', width: 14 },
+    { header: 'Payment Status', key: 'paymentStatus', width: 16 },
     { header: 'Payment Method', key: 'paymentMethod', width: 18 },
+    { header: 'Customer', key: 'customer', width: 24 },
+    { header: 'Customer Phone', key: 'customerPhone', width: 18 },
+    { header: 'Paid On', key: 'paidAt', width: 20 },
     { header: 'Subtotal (PKR)', key: 'subtotal', width: 18 },
     { header: 'Discount Type', key: 'discountType', width: 15 },
     { header: 'Discount (PKR)', key: 'discount', width: 18 },
@@ -139,7 +144,12 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
       receiptNumber: bill.receipt_number,
       createdAt: new Date(bill.created_at),
       status: bill.status.toUpperCase(),
-      paymentMethod: bill.payment_method.replace('_', ' ').toUpperCase(),
+      paymentStatus: bill.status === 'voided' ? 'VOIDED' : bill.payment_status === 'unpaid' ? 'UNPAID' : 'PAID',
+      // While a credit bill is unpaid there is no payment method yet.
+      paymentMethod: bill.payment_status === 'unpaid' ? '' : paymentLabel(bill.payment_method).toUpperCase(),
+      customer: bill.customer_name ?? '',
+      customerPhone: bill.customer_phone ?? '',
+      paidAt: bill.paid_at && bill.customer_name ? new Date(bill.paid_at) : '',
       subtotal: paisaToPkr(bill.subtotal_paisa),
       discountType: bill.discount_type,
       discount: paisaToPkr(bill.discount_paisa),
@@ -148,6 +158,7 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
       voidReason: bill.void_record?.reason ?? '',
     });
     row.getCell('createdAt').numFmt = 'yyyy-mm-dd hh:mm';
+    row.getCell('paidAt').numFmt = 'yyyy-mm-dd hh:mm';
     row.getCell('subtotal').numFmt = PKR_NUM_FMT;
     row.getCell('discount').numFmt = PKR_NUM_FMT;
     row.getCell('total').numFmt = PKR_NUM_FMT;
@@ -277,7 +288,7 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
     { header: 'Date & Time', key: 'createdAt', width: 24 },
     { header: 'Gross Subtotal (PKR)', key: 'subtotal', width: 20 },
     { header: 'Discount (PKR)', key: 'discount', width: 18 },
-    { header: 'Net Collected Revenue (PKR)', key: 'revenue', width: 25 },
+    { header: 'Net Revenue (PKR)', key: 'revenue', width: 25 },
     { header: 'Historical COGS (PKR)', key: 'cogs', width: 22 },
     { header: 'Gross Profit (PKR)', key: 'grossProfit', width: 20 },
     { header: 'Gross Margin %', key: 'margin', width: 16 },

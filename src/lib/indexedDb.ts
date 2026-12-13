@@ -14,6 +14,7 @@ import type {
 } from '../shared/types.ts';
 import { productLabel } from '../shared/productLabel.ts';
 import { nextReceiptNumber } from '../shared/receiptNumber.ts';
+import { cleanCustomerName, cleanCustomerPhone } from '../shared/credit.ts';
 
 const DB_NAME = 'jamal_frozen_food_v1';
 const DB_VERSION = 1;
@@ -462,9 +463,17 @@ export async function localCompleteBillAtomic(params: {
   discountType: DiscountType;
   discountValue: number;
   paymentMethod: PaymentMethod;
+  /** Leave the bill unpaid (credit sale). Needs a customer name. */
+  onCredit?: boolean;
+  customerName?: string;
+  customerPhone?: string;
   allowOversell: boolean;
 }): Promise<BillWithItems> {
   if (!params.items.length) throw new Error('Cart is empty.');
+  const onCredit = Boolean(params.onCredit);
+  const customerName = cleanCustomerName(params.customerName);
+  const customerPhone = cleanCustomerPhone(params.customerPhone);
+  if (onCredit && !customerName) throw new Error('Enter the customer name to leave this bill unpaid.');
 
   const db = await openLocalDb();
   const deviceId = await getDeviceId();
@@ -577,7 +586,12 @@ export async function localCompleteBillAtomic(params: {
     discount_value: params.discountValue,
     discount_paisa: discountPaisa,
     total_paisa: totalPaisa,
-    payment_method: params.paymentMethod,
+    // While unpaid the real method is unknown; 'other' is a placeholder, as on the server.
+    payment_method: onCredit ? 'other' : params.paymentMethod,
+    payment_status: onCredit ? 'unpaid' : 'paid',
+    customer_name: onCredit ? customerName : null,
+    customer_phone: onCredit && customerPhone ? customerPhone : null,
+    paid_at: onCredit ? null : now,
     status: 'completed',
     device_id: deviceId,
     created_at: now,
@@ -602,7 +616,10 @@ export async function localCompleteBillAtomic(params: {
       })),
       discount_type: params.discountType,
       discount_value: params.discountValue,
-      payment_method: params.paymentMethod,
+      payment_method: onCredit ? 'other' : params.paymentMethod,
+      payment_status: onCredit ? 'unpaid' : 'paid',
+      customer_name: onCredit ? customerName : undefined,
+      customer_phone: onCredit && customerPhone ? customerPhone : undefined,
       created_at: now,
     },
     expected_versions: expectedVersions,
@@ -622,6 +639,37 @@ export async function localCompleteBillAtomic(params: {
 
   await txDone(tx);
   return bill;
+}
+
+export async function localSettleBillAtomic(billId: string, method: PaymentMethod): Promise<BillWithItems> {
+  const db = await openLocalDb();
+  const deviceId = await getDeviceId();
+  const now = new Date().toISOString();
+  const tx = db.transaction(['bills', 'sync_queue'], 'readwrite');
+  const billStore = tx.objectStore('bills');
+
+  const bill = (await reqToPromise(billStore.get(billId))) as BillWithItems | undefined;
+  if (!bill) throw new Error('Bill not found.');
+  if (bill.status === 'voided') throw new Error('A voided bill cannot be marked as paid.');
+  if (bill.payment_status !== 'unpaid') return bill;
+
+  const updated: BillWithItems = { ...bill, payment_status: 'paid', payment_method: method, paid_at: now };
+  billStore.put(updated);
+
+  const clientTxId = crypto.randomUUID();
+  tx.objectStore('sync_queue').put({
+    id: clientTxId,
+    client_tx_id: clientTxId,
+    device_id: deviceId,
+    operation_type: 'SETTLE_BILL',
+    payload: { bill_id: billId, payment_method: method, paid_at: now },
+    created_at: now,
+    attempts: 0,
+    last_error: null,
+  } satisfies SyncQueueItem);
+
+  await txDone(tx);
+  return updated;
 }
 
 export async function localVoidBillAtomic(billId: string, reason: string): Promise<BillWithItems> {

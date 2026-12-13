@@ -1,7 +1,8 @@
 import React from 'react';
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
-import { paymentLabel } from '../shared/paymentLabel.ts';
+import { billPaymentLabel } from '../shared/paymentLabel.ts';
+import { isUnpaid } from '../shared/credit.ts';
 
 interface ReceiptViewProps {
   bill: BillWithItems;
@@ -39,8 +40,14 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
         </div>
         <div className="flex justify-between gap-2">
           <span className="text-ink-3">Payment:</span>
-          <span>{paymentLabel(bill.payment_method)}</span>
+          <span>{isUnpaid(bill) ? 'Unpaid (on credit)' : billPaymentLabel(bill)}</span>
         </div>
+        {bill.customer_name && (
+          <div className="flex justify-between gap-2">
+            <span className="text-ink-3">Customer:</span>
+            <span className="font-semibold">{bill.customer_name}</span>
+          </div>
+        )}
         {bill.status === 'voided' && (
           <div className="text-center font-bold text-red-700 border border-red-300 py-1 mt-1.5 rounded-lg">
             VOIDED RECEIPT
@@ -95,6 +102,11 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
           <span>TOTAL</span>
           <span>{formatPkr(bill.total_paisa)}</span>
         </div>
+        {isUnpaid(bill) && (
+          <div className="mt-2 border-2 border-ink rounded-lg py-1.5 text-center text-sm font-bold">
+            AMOUNT DUE: {formatPkr(bill.total_paisa)}
+          </div>
+        )}
       </div>
 
       {settings.receipt_footer && (
