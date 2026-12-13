@@ -6,7 +6,7 @@ import { CategoryModal } from './components/CategoryModal.tsx';
 import { ConflictsModal } from './components/ConflictsModal.tsx';
 import { DeleteProductDialog } from './components/DeleteProductDialog.tsx';
 import { ItemsPage } from './components/ItemsPage.tsx';
-import { readPersisted, writePersisted } from './hooks/usePersistentState.ts';
+import { readPersisted, usePersistentState, writePersisted } from './hooks/usePersistentState.ts';
 import { ProductModal } from './components/ProductModal.tsx';
 import { SettingsPage } from './components/SettingsPage.tsx';
 import { AppNavigation, type AppSection } from './components/Sidebar.tsx';
@@ -71,7 +71,7 @@ export default function App() {
   const [unlockedOffline, setUnlockedOffline] = useState(false);
 
   const [section, setSection] = useState<AppSection>('items');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState<boolean>('sidebar:collapsed', false);
 
   const [settings, setSettings] = useState<BusinessSettings>(INITIAL_SETTINGS);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -113,6 +113,11 @@ export default function App() {
   useEffect(() => {
     const names: Record<string, string> = { items: 'Items', billing: 'Billing', analytics: 'Analytics', settings: 'Settings' };
     document.title = `${names[section] ?? 'Jamal Frozen Food'} · Jamal Frozen Food`;
+  }, [section]);
+
+  // A new screen always starts at the top, instead of inheriting the previous screen's scroll position.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [section]);
 
   useEffect(() => {
@@ -508,6 +513,8 @@ export default function App() {
       />
 
       <main className="flex-1 flex flex-col min-w-0">
+        {/* Keyed by section: switching screens remounts this wrapper and replays the short fade-in. */}
+        <div key={section} className="page-enter flex-1 flex flex-col min-w-0">
         {section === 'items' && (
           <ItemsPage
             products={products}
@@ -595,6 +602,7 @@ export default function App() {
             }}
           />
         )}
+        </div>
       </main>
 
       {productModal.open && (
@@ -654,7 +662,7 @@ export default function App() {
       {flash && (
         <div
           role="status"
-          className="no-print fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] md:max-w-md rounded-xl bg-inverse text-on-inverse text-sm px-4 py-3 shadow-xl flex items-start gap-3"
+          className="no-print toast-enter fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] md:max-w-md rounded-xl bg-inverse text-on-inverse text-sm px-4 py-3 shadow-xl flex items-start gap-3"
         >
           <span className="flex-1">{flash}</span>
           <button type="button" onClick={() => setFlash(null)} aria-label="Dismiss" className="text-slate-400 hover:text-white cursor-pointer">

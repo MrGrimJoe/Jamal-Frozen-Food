@@ -67,7 +67,7 @@ export const ModalFrame: React.FC<ModalFrameProps> = ({ onClose, label, classNam
   }, []);
 
   return (
-    <div ref={ref} role={role} aria-modal="true" aria-label={label} tabIndex={-1} className={`${className} focus:outline-none`}>
+    <div ref={ref} role={role} aria-modal="true" aria-label={label} tabIndex={-1} className={`modal-overlay ${className} focus:outline-none`}>
       {children}
     </div>
   );

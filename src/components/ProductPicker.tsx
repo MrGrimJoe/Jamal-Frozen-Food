@@ -165,7 +165,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
               <X className="w-4 h-4" />
             </button>
           )}
-          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
         </div>
         {required && (
           <input
@@ -180,7 +180,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
       </div>
 
       {open && (
-        <div className="mt-1.5 rounded-xl border border-ink/[0.1] bg-surface shadow-sm overflow-hidden">
+        <div className="popover-surface mt-1.5 rounded-xl border border-ink/[0.1] bg-surface shadow-sm overflow-hidden">
           {optionCount === 0 ? (
             <div className="px-3.5 py-3 text-xs text-ink-3">
               No items match &ldquo;{query.trim()}&rdquo;.

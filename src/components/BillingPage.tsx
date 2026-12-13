@@ -680,7 +680,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 className="w-full min-h-[44px] pl-10 pr-4 text-[14px] border border-ink/[0.1] rounded-xl bg-surface text-ink placeholder:text-slate-400 shadow-[0_1px_2px_rgba(11,18,32,0.03)] focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all"
               />
               {quickSearch.trim().length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-20 bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_12px_32px_-8px_rgba(11,18,32,0.16)] divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                <div className="popover-surface absolute left-0 right-0 top-full mt-1.5 z-20 bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_12px_32px_-8px_rgba(11,18,32,0.16)] divide-y divide-slate-100 max-h-72 overflow-y-auto">
                   {searchResults.length === 0 ? (
                     <div className="px-4 py-3 text-xs text-ink-3">
                       No active products matching &ldquo;{quickSearch.trim()}&rdquo;.
@@ -929,7 +929,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   className="w-full min-h-[40px] pl-9 pr-3 text-sm border border-ink/[0.1] rounded-xl bg-surface text-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink"
                 />
                 {historySearch.trim().length > 0 && filteredHistory.length > 0 && (
-                  <div className="absolute left-0 right-0 top-full mt-1.5 z-20 bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_12px_32px_-8px_rgba(11,18,32,0.16)] divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                  <div className="popover-surface absolute left-0 right-0 top-full mt-1.5 z-20 bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_12px_32px_-8px_rgba(11,18,32,0.16)] divide-y divide-slate-100 max-h-64 overflow-y-auto">
                     {filteredHistory.slice(0, 6).map((b) => (
                       <button
                         key={b.id}

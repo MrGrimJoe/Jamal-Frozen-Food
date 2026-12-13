@@ -41,6 +41,10 @@
   --font-display: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Motion: every transition-* utility shares one curve and a slightly longer, calmer duration. */
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Cold, slightly teal-shifted greys replace Tailwind's default slate scale (light theme). */
@@ -129,6 +133,72 @@ select:not([multiple]) {
   padding-right: 2rem;
 }
 
+/*
+ * Motion (see docs/DESIGN_SYSTEM.md > Motion)
+ * Brief, purposeful and cancellable. Page and modal entrances use `backwards` fill, so once they finish no
+ * transform is left behind (a lingering transform would break position: fixed and sticky children).
+ * Nothing waits for an animation: clicks and keys work while one is playing.
+ */
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.975); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sheet-in-mobile {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes popover-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Page switch: the new screen fades in. Opacity only, so fixed bars and sticky panels never jump. */
+.page-enter {
+  animation: page-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.toast-enter {
+  animation: toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Every modal gets the same entrance: the dim layer fades, the card rises into place. */
+.modal-overlay {
+  animation: overlay-in 180ms ease-out backwards;
+}
+
+.modal-overlay > * {
+  animation: sheet-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transform-origin: 50% 40%;
+}
+
+@media (max-width: 639px) {
+  .modal-overlay > * {
+    animation-name: sheet-in-mobile;
+  }
+}
+
+.popover-surface {
+  animation: popover-in 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transform-origin: top center;
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -146,6 +216,11 @@ select:not([multiple]) {
 
   .no-print {
     display: none !important;
+  }
+
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
   }
 
   .print-only-container {

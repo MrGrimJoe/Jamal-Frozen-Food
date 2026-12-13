@@ -14,6 +14,26 @@ The interface is a work tool used all day at a counter, so it favours legibility
 - Nothing opens or changes on hover alone. Cards, rows and cards of figures expand only when clicked or tapped, which keeps behaviour identical on touch screens and avoids accidental pop-ups at a busy counter.
 - Payment methods are always shown through one helper (`src/shared/paymentLabel.ts`), so "Bank transfer" reads the same on screen, on receipts and in Excel exports.
 
+## Motion
+
+Motion confirms what just happened and nothing more. It is short, never blocks input and is off when the system asks for reduced motion.
+
+- **One curve.** Every `transition-*` utility uses `cubic-bezier(0.22, 1, 0.36, 1)` over 180 ms (set once in `src/index.css`), so hover, press and selection changes all feel the same.
+- **Switching screens** fades the new screen in over 200 ms (`.page-enter`, keyed by section in `App.tsx`) and scrolls back to the top. It is opacity only: a transform on the page would break the fixed bill bar and sticky panels. There is no exit animation, so the next tap is never delayed.
+- **Modals** share one entrance from `ModalFrame`: the dim layer fades in and the card rises and settles (`.modal-overlay`). On phones the card slides up a short way instead of scaling.
+- **Dropdown lists** (`.popover-surface`) open with a 160 ms fade and a 4 px drop. Toasts (`.toast-enter`) rise in.
+- **Entrances use `backwards` fill**, so no transform is left on the element afterwards. All animation is also switched off in `@media print`, so receipts are unaffected.
+- **Frequent actions stay still.** Adding an item to the bill does not animate the cart badge or the bill bar.
+- **Reduced motion** collapses every animation and transition to near zero (`prefers-reduced-motion`). Meaning is never carried by motion alone: "Syncing…" is also written out.
+
+## Sidebar
+
+- The desktop sidebar is sticky and one screen tall, so sync, settings and lock stay in reach on long pages.
+- Every row has a fixed 40 px icon slot followed by a label that fades. The icon column (logo included) sits on the same centre line open or collapsed (232 px open, 65 px collapsed), and icons never move during the transition.
+- Collapsed, the Billing row shows the bill count on its icon, and Lock POS keeps its own row.
+- The open or collapsed choice is kept for the tab (`sidebar:collapsed`), like the Items filters.
+- The current screen is marked with `aria-current="page"` and a 3 px accent bar that scales in.
+
 ## Colour tokens
 
 Defined in `src/index.css`. Use these utilities instead of raw hex values.
