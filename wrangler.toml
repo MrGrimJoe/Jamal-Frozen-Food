@@ -3,6 +3,12 @@ main = "workers/src/index.ts"
 compatibility_date = "2026-01-15"
 compatibility_flags = ["nodejs_compat"]
 
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/uploads/*"]
+
 [vars]
 APP_NAME = "Jamal Frozen Food"
 B2_RETENTION_DAYS = "30"
@@ -10,12 +16,8 @@ B2_RETENTION_DAYS = "30"
 [[d1_databases]]
 binding = "DB"
 database_name = "jamal_frozen_food_db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "88b52b22-d0db-4643-a7fc-5f990d27f8ac"
 migrations_dir = "migrations"
-
-[[r2_buckets]]
-binding = "R2_BUCKET"
-bucket_name = "jamal-frozen-food-assets"
 
 [triggers]
 crons = ["0 2 * * *"]

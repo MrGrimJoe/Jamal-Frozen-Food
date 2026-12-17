@@ -143,6 +143,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     Boolean(product?.size_label) &&
       !sizeChips.some((c) => c.toLowerCase() === cleanLabel(product?.size_label).toLowerCase())
   );
+  const [showNewBrand, setShowNewBrand] = useState(false);
+  const [newBrandInput, setNewBrandInput] = useState('');
 
   const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -229,7 +231,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       return;
     }
 
-    const cleanBrandInput = cleanLabel(brand);
+    const cleanBrandInput = cleanLabel(showNewBrand ? newBrandInput : brand);
     const finalBrand = knownBrands.find((b) => b.toLowerCase() === cleanBrandInput.toLowerCase()) ?? cleanBrandInput;
     const finalSize = cleanLabel(sizeLabel);
 
@@ -291,6 +293,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
       if (!isEditing && submitMode.current === 'another') {
         // Keep the shared details, clear what differs per size so the next size is quick to enter.
+        setBrand(finalBrand);
+        setShowNewBrand(false);
+        setNewBrandInput('');
         setNotice(`Saved "${productLabel({ name: name.trim(), brand: finalBrand, size_label: finalSize })}". Add the next size below.`);
         setSku(`JFF-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
         setBarcode('');
@@ -356,22 +361,93 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-2xl border border-ink/[0.07] bg-surface p-3.5">
                 <div>
-                  <label htmlFor="product-brand" className="block text-[13px] font-medium text-ink-2 mb-1.5">Brand</label>
-                  <input id="product-brand"
-                    type="text"
-                    list="jff-brand-suggestions"
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                    placeholder="e.g. K&N's, Menu, Mon Salwa"
-                    maxLength={60}
-                    className={inputCls}
-                  />
-                  <datalist id="jff-brand-suggestions">
-                    {knownBrands.map((b) => (
-                      <option key={b} value={b} />
-                    ))}
-                  </datalist>
-                  <p className="mt-1 text-[11px] text-slate-500">Leave empty for unbranded items.</p>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="product-brand" className="block text-[13px] font-medium text-ink-2">
+                      Brand
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (showNewBrand) {
+                          setShowNewBrand(false);
+                        } else {
+                          setNewBrandInput('');
+                          setShowNewBrand(true);
+                        }
+                      }}
+                      className="text-xs font-semibold text-brand-ink hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      {showNewBrand ? (
+                        <span>Select existing</span>
+                      ) : (
+                        <>
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>New Brand</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {showNewBrand ? (
+                    <div className="flex gap-2">
+                      <input
+                        id="product-brand"
+                        type="text"
+                        value={newBrandInput}
+                        onChange={(e) => setNewBrandInput(e.target.value)}
+                        placeholder="e.g. Panchi, Sufi, K&N's"
+                        maxLength={60}
+                        autoFocus
+                        className={inputCls}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cleaned = cleanLabel(newBrandInput);
+                          if (cleaned) {
+                            const matched = knownBrands.find((b) => b.toLowerCase() === cleaned.toLowerCase()) ?? cleaned;
+                            setBrand(matched);
+                          }
+                          setShowNewBrand(false);
+                        }}
+                        className="px-3 py-2 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-ink cursor-pointer shrink-0"
+                      >
+                        Use
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      id="product-brand"
+                      value={
+                        knownBrands.find((b) => b.toLowerCase() === cleanLabel(brand).toLowerCase()) ??
+                        cleanLabel(brand)
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === '__new__') {
+                          setNewBrandInput('');
+                          setShowNewBrand(true);
+                        } else {
+                          setBrand(e.target.value);
+                        }
+                      }}
+                      className={inputCls}
+                    >
+                      <option value="">Unbranded</option>
+                      {knownBrands.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                      {cleanLabel(brand) &&
+                        !knownBrands.some((b) => b.toLowerCase() === cleanLabel(brand).toLowerCase()) && (
+                          <option value={cleanLabel(brand)}>{cleanLabel(brand)}</option>
+                        )}
+                      <option value="__new__">+ Add new brand...</option>
+                    </select>
+                  )}
+                  <p className="mt-1 text-[11px] text-ink-3">
+                    Pick an existing brand, change it, or add a new one.
+                  </p>
                 </div>
 
                 <div>
