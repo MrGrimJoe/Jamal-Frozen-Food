@@ -24,6 +24,8 @@ import { nextReceiptNumber, receiptDayPrefix } from '../../shared/receiptNumber.
 import { cleanCustomerName, cleanCustomerPhone, isUnpaid } from '../../shared/credit.ts';
 import { computeInventoryOverview } from '../../shared/inventoryStatus.ts';
 
+import { applyEdit, applyPayment, owedPaisa, type BillEdit, type BillPayment } from '../../shared/billMoney.ts';
+
 function roundQty(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
@@ -623,6 +625,33 @@ export function completeBill(
   return tx();
 }
 
+function readBill(db: Database.Database, billId: string): BillWithItems {
+  const bill = db.prepare('SELECT * FROM bills WHERE id = ?').get(billId) as Bill | undefined;
+  if (!bill) throw new Error('Bill not found.');
+  return { ...bill, items: db.prepare('SELECT * FROM bill_items WHERE bill_id = ?').all(billId) as BillItem[] };
+}
+
+function saveMoney(db: Database.Database, b: Bill): void {
+  db.prepare(
+    'UPDATE bills SET payment_status = ?, payment_method = ?, paid_at = ?, paid_paisa = ?, payments_json = ? WHERE id = ?'
+  ).run(b.payment_status, b.payment_method, b.paid_at ?? null, b.paid_paisa ?? 0, b.payments_json ?? '[]', b.id);
+}
+
+export function payBill(db: Database.Database, billId: string, payment: BillPayment, deviceId: string): BillWithItems {
+  if (!PAYMENT_METHODS.includes(payment.method)) {
+    throw new Error('Choose how the customer paid: cash, bank transfer or other.');
+  }
+  return db.transaction(() => {
+    const bill = readBill(db, billId);
+    const next = applyPayment(bill, payment);
+    if (next === bill) return bill;
+    saveMoney(db, next);
+    writeAudit(db, 'owner', 'PAY_BILL', 'bills', billId, { ...payment, device_id: deviceId });
+    return readBill(db, billId);
+  })();
+}
+
+/** Pays whatever is still owed. Settling twice (a retried sync) is harmless. */
 export function settleBill(
   db: Database.Database,
   billId: string,
@@ -633,36 +662,49 @@ export function settleBill(
   if (!PAYMENT_METHODS.includes(method)) {
     throw new Error('Choose how the customer paid: cash, bank transfer or other.');
   }
+  const bill = readBill(db, billId);
+  if (bill.status === 'voided') throw new Error('A voided bill cannot be marked as paid.');
+  if (bill.payment_status !== 'unpaid') return { bill, alreadyPaid: true };
+  const payment = { id: crypto.randomUUID(), amount_paisa: owedPaisa(bill), method, paid_at: paidAt || new Date().toISOString() };
+  return { bill: payBill(db, billId, payment, deviceId), alreadyPaid: false };
+}
 
-  const tx = db.transaction(() => {
-    const bill = db.prepare('SELECT * FROM bills WHERE id = ?').get(billId) as Bill | undefined;
-    if (!bill) throw new Error('Bill not found.');
-    if (bill.status === 'voided') throw new Error('A voided bill cannot be marked as paid.');
+export function editBill(db: Database.Database, billId: string, edit: BillEdit, deviceId: string): BillWithItems {
+  return db.transaction(() => {
+    const before = readBill(db, billId);
+    if (before.last_edit_id === edit.edit_id) return before;
+    const products = new Map((db.prepare('SELECT * FROM products').all() as Product[]).map((p) => [p.id, p]));
+    const { bill, stock } = applyEdit(before, edit, products);
 
-    const items = db.prepare('SELECT * FROM bill_items WHERE bill_id = ?').all(billId) as BillItem[];
-    if (bill.payment_status !== 'unpaid') {
-      // Settling twice (for example a retried sync) is harmless.
-      return { bill: { ...bill, items }, alreadyPaid: true };
+    db.prepare(
+      `UPDATE bills SET subtotal_paisa = ?, discount_type = ?, discount_value = ?, discount_paisa = ?, total_paisa = ?,
+        customer_name = ?, customer_phone = ?, revision = ?, last_edit_id = ? WHERE id = ?`
+    ).run(bill.subtotal_paisa, bill.discount_type, bill.discount_value, bill.discount_paisa, bill.total_paisa,
+      bill.customer_name, bill.customer_phone, bill.revision, edit.edit_id, billId);
+    saveMoney(db, bill);
+
+    db.prepare('DELETE FROM bill_items WHERE bill_id = ?').run(billId);
+    const insert = db.prepare(
+      `INSERT INTO bill_items (id, bill_id, product_id, product_name_snapshot, unit_snapshot, qty,
+        unit_price_paisa, unit_cost_paisa, line_total_paisa, line_cost_paisa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    for (const i of bill.items) {
+      insert.run(i.id, billId, i.product_id, i.product_name_snapshot, i.unit_snapshot, i.qty,
+        i.unit_price_paisa, i.unit_cost_paisa, i.line_total_paisa, i.line_cost_paisa);
     }
 
-    const when = paidAt || new Date().toISOString();
-    db.prepare("UPDATE bills SET payment_status = 'paid', payment_method = ?, paid_at = ? WHERE id = ?").run(
-      method,
-      when,
-      billId
-    );
-    writeAudit(db, 'owner', 'SETTLE_BILL', 'bills', billId, {
-      receipt_number: bill.receipt_number,
-      customer_name: bill.customer_name,
-      total_paisa: bill.total_paisa,
-      payment_method: method,
-      device_id: deviceId,
-    });
-    const updated = db.prepare('SELECT * FROM bills WHERE id = ?').get(billId) as Bill;
-    return { bill: { ...updated, items }, alreadyPaid: false };
-  });
-
-  return tx();
+    for (const s of stock) {
+      db.prepare('UPDATE products SET current_qty = ROUND(current_qty - ?, 3), version = version + 1, updated_at = ? WHERE id = ?')
+        .run(s.delta, edit.edited_at, s.product_id);
+      db.prepare(
+        `INSERT INTO stock_movements (id, tx_id, product_id, qty_change, movement_type, reference_type, reference_id, reason, device_id, created_at)
+         VALUES (?, ?, ?, ?, 'correction', 'bill_edit', ?, ?, ?, ?)`
+      ).run(crypto.randomUUID(), `${edit.edit_id}:${s.product_id}`, s.product_id, -s.delta, billId,
+        `Bill edited (${bill.receipt_number})`, deviceId, edit.edited_at);
+    }
+    writeAudit(db, 'owner', 'EDIT_BILL', 'bills', billId, { before, after: bill, device_id: deviceId });
+    return readBill(db, billId);
+  })();
 }
 
 export function voidBill(
@@ -1073,6 +1115,12 @@ export function processSyncBatch(
       } else if (op.operation_type === 'SETTLE_BILL') {
         const p = op.payload as { bill_id: string; payment_method: PaymentMethod; paid_at?: string };
         settleBill(db, p.bill_id, p.payment_method, p.paid_at, op.device_id);
+      } else if (op.operation_type === 'PAY_BILL') {
+        const p = op.payload as { bill_id: string; payment: BillPayment };
+        payBill(db, p.bill_id, p.payment, op.device_id);
+      } else if (op.operation_type === 'EDIT_BILL') {
+        const p = op.payload as { bill_id: string; edit: BillEdit };
+        editBill(db, p.bill_id, p.edit, op.device_id);
       } else if (op.operation_type === 'RECEIVE_STOCK') {
         receiveStock(db, {
           ...(op.payload as unknown as ReceiveStockInput),
@@ -1251,7 +1299,7 @@ export function getAnalytics(db: Database.Database, startIso: string, endIso: st
     range: { start: startIso, end: endIso },
     salesOverview: {
       totalSalesPaisa,
-      unpaidPaisa: completedBills.filter(isUnpaid).reduce((sum, b) => sum + b.total_paisa, 0),
+      unpaidPaisa: completedBills.filter(isUnpaid).reduce((sum, b) => sum + owedPaisa(b), 0),
       unpaidCount: completedBills.filter(isUnpaid).length,
       billCount: completedBills.length,
       voidedCount: voidedCountRow.c,

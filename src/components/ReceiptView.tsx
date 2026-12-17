@@ -2,6 +2,7 @@ import React from 'react';
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
 import { billPaymentLabel } from '../shared/paymentLabel.ts';
+import { owedPaisa } from '../shared/billMoney.ts';
 import { isUnpaid } from '../shared/credit.ts';
 
 interface ReceiptViewProps {
@@ -104,7 +105,8 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
         </div>
         {isUnpaid(bill) && (
           <div className="mt-2 border-2 border-ink rounded-lg py-1.5 text-center text-sm font-bold">
-            AMOUNT DUE: {formatPkr(bill.total_paisa)}
+            PAID: {formatPkr(bill.paid_paisa ?? 0)}<br />
+            AMOUNT DUE: {formatPkr(owedPaisa(bill))}
           </div>
         )}
       </div>

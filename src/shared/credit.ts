@@ -1,4 +1,5 @@
 import type { Bill } from './types.ts';
+import { owedPaisa } from './billMoney.ts';
 
 /**
  * Credit sales ("udhar"): a bill can be left unpaid against a named customer and settled later.
@@ -8,7 +9,7 @@ import type { Bill } from './types.ts';
 export const CUSTOMER_NAME_MAX = 80;
 export const CUSTOMER_PHONE_MAX = 30;
 
-type CreditFields = Pick<Bill, 'status'> & Partial<Pick<Bill, 'payment_status' | 'customer_name' | 'total_paisa'>>;
+type CreditFields = Pick<Bill, 'status'> & Partial<Pick<Bill, 'payment_status' | 'customer_name' | 'total_paisa' | 'paid_paisa'>>;
 
 /** True while money is still owed: a completed bill left unpaid. Voided bills owe nothing. */
 export function isUnpaid(bill: CreditFields): boolean {
@@ -29,7 +30,7 @@ export function customerKey(name: string | null | undefined): string {
 }
 
 export function outstandingPaisa(bills: Array<CreditFields & Pick<Bill, 'total_paisa'>>): number {
-  return bills.reduce((sum, b) => (isUnpaid(b) ? sum + b.total_paisa : sum), 0);
+  return bills.reduce((sum, b) => sum + owedPaisa(b), 0);
 }
 
 export interface CustomerBalance {
@@ -56,7 +57,7 @@ export function balancesByCustomer(
       oldestIso: b.created_at,
     };
     entry.billCount += 1;
-    entry.owedPaisa += b.total_paisa;
+    entry.owedPaisa += owedPaisa(b);
     if (b.created_at < entry.oldestIso) entry.oldestIso = b.created_at;
     if (!entry.phone && b.customer_phone) entry.phone = b.customer_phone;
     map.set(key, entry);

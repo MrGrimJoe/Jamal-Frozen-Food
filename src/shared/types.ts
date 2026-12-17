@@ -77,6 +77,10 @@ export interface Bill {
   customer_phone?: string | null;
   /** When the money was received. For credit bills this is the settlement time. */
   paid_at?: string | null;
+  paid_paisa?: number;
+  payments_json?: string;
+  revision?: number;
+  last_edit_id?: string | null;
   status: BillStatus;
   device_id: string;
   created_at: string;
@@ -158,6 +162,8 @@ export type SyncOperationType =
   | 'COMPLETE_BILL'
   | 'VOID_BILL'
   | 'SETTLE_BILL'
+  | 'PAY_BILL'
+  | 'EDIT_BILL'
   | 'RECEIVE_STOCK'
   | 'ADJUST_STOCK'
   | 'UPDATE_SETTINGS';

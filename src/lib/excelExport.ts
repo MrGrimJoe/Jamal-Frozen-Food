@@ -1,3 +1,4 @@
+import { owedPaisa } from '../shared/billMoney.ts';
 import ExcelJS from 'exceljs';
 import type {
   BillWithItems,
@@ -134,6 +135,7 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
     { header: 'Discount Type', key: 'discountType', width: 15 },
     { header: 'Discount (PKR)', key: 'discount', width: 18 },
     { header: 'Final Total (PKR)', key: 'total', width: 20 },
+    { header: 'Still Owed (PKR)', key: 'owed', width: 18 },
     { header: 'Sync Status', key: 'syncStatus', width: 18 },
     { header: 'Void Reason', key: 'voidReason', width: 28 },
   ];
@@ -154,6 +156,7 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
       discountType: bill.discount_type,
       discount: paisaToPkr(bill.discount_paisa),
       total: paisaToPkr(bill.total_paisa),
+      owed: paisaToPkr(owedPaisa(bill)),
       syncStatus: bill.pending_sync ? 'PENDING SYNC' : 'SYNCED',
       voidReason: bill.void_record?.reason ?? '',
     });
@@ -162,6 +165,7 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
     row.getCell('subtotal').numFmt = PKR_NUM_FMT;
     row.getCell('discount').numFmt = PKR_NUM_FMT;
     row.getCell('total').numFmt = PKR_NUM_FMT;
+    row.getCell('owed').numFmt = PKR_NUM_FMT;
   }
 
   // 3. Bill Line Items

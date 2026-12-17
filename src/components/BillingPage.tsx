@@ -1,3 +1,6 @@
+import { owedPaisa, paymentHistory, type BillEdit } from '../shared/billMoney.ts';
+import { EditBillModal } from './EditBillModal.tsx';
+import { QtyInput } from './QtyInput.tsx';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -62,7 +65,8 @@ interface BillingPageProps {
   paymentMethod: PaymentMethod;
   credit: CreditDraft;
   onChangeCredit: (next: CreditDraft) => void;
-  onSettleBill: (billId: string, method: PaymentMethod) => Promise<void>;
+  onPayBill: (billId: string, amountPaisa: number, method: PaymentMethod) => Promise<void>;
+  onEditBill: (billId: string, edit: BillEdit) => Promise<void>;
   onAddToCart: (product: Product) => string | null;
   onUpdateCartQty: (productId: string, qty: number) => string | null;
   onRemoveFromCart: (productId: string) => void;
@@ -107,30 +111,33 @@ const ExpandableCartRow: React.FC<{
           </div>
         </button>
 
+        {item.unit === 'kg' && (
+          <div className="flex gap-1 shrink-0">
+            {[0.25, 0.5, 1].map((kg) => (
+              <button key={kg} type="button" onClick={() => onUpdateQty(kg)} className="min-h-[32px] px-2 rounded-lg border border-ink/[0.15] bg-surface text-xs font-medium text-ink-2 cursor-pointer">
+                {kg} kg
+              </button>
+            ))}
+          </div>
+        )}
         <div className="inline-flex items-center rounded-xl border border-slate-200 bg-canvas p-0.5 shrink-0">
           <button
             type="button"
-            onClick={() => onUpdateQty(Math.round((item.qty - 1) * 1000) / 1000)}
+            onClick={() => onUpdateQty(Math.round((item.qty - (item.unit === 'kg' ? 0.25 : 1)) * 1000) / 1000)}
             aria-label="Decrease quantity"
             className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-2 hover:bg-surface transition-colors cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <input
-            type="number"
-            step="any"
-            min="0.001"
+          <QtyInput
             value={item.qty}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (Number.isFinite(v) && v > 0) onUpdateQty(v);
-            }}
-            aria-label={`Quantity for ${item.name}`}
+            onChange={onUpdateQty}
+            label={`Quantity for ${item.name}`}
             className="w-14 h-8 text-center tabular-nums text-[13px] font-semibold text-ink bg-transparent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand-ink/25 rounded-md"
           />
           <button
             type="button"
-            onClick={() => onUpdateQty(Math.round((item.qty + 1) * 1000) / 1000)}
+            onClick={() => onUpdateQty(Math.round((item.qty + (item.unit === 'kg' ? 0.25 : 1)) * 1000) / 1000)}
             aria-label="Increase quantity"
             className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-2 hover:bg-surface transition-colors cursor-pointer"
           >
@@ -185,8 +192,10 @@ const ExpandableBillHistoryRow: React.FC<{
   bill: BillWithItems;
   onOpenReceipt: () => void;
   onRequestVoid: () => void;
-  onSettle: (method: PaymentMethod) => Promise<void>;
-}> = ({ bill, onOpenReceipt, onRequestVoid, onSettle }) => {
+  onPay: (amountPaisa: number, method: PaymentMethod) => Promise<void>;
+  onRequestEdit: () => void;
+}> = ({ bill, onOpenReceipt, onRequestVoid, onPay, onRequestEdit }) => {
+  const [amount, setAmount] = useState('');
   const { expanded, toggle: togglePin } = useDisclosure();
   const [settling, setSettling] = useState(false);
   const [settleError, setSettleError] = useState<string | null>(null);
@@ -197,9 +206,10 @@ const ExpandableBillHistoryRow: React.FC<{
     setSettling(true);
     setSettleError(null);
     try {
-      await onSettle(method);
+      await onPay(amount.trim() ? Math.round(Number(amount) * 100) : owedPaisa(bill), method);
+      setAmount('');
     } catch (err) {
-      setSettleError(err instanceof Error ? err.message : 'Could not mark this bill as paid.');
+      setSettleError(err instanceof Error ? err.message : 'Could not record this payment.');
     } finally {
       setSettling(false);
     }
@@ -304,12 +314,20 @@ const ExpandableBillHistoryRow: React.FC<{
             {owed && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 space-y-2">
                 <div className="text-amber-900">
-                  <span className="font-semibold">{formatPkr(bill.total_paisa)}</span> owed by{' '}
+                  <span className="font-semibold">{formatPkr(owedPaisa(bill))}</span> remaining, owed by{' '}
                   <span className="font-semibold">{bill.customer_name || 'customer'}</span>
                   {bill.customer_phone ? ` · ${bill.customer_phone}` : ''}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-amber-900 font-medium">Mark as paid by</span>
+                  <input
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    inputMode="decimal"
+                    placeholder={`All ${owedPaisa(bill) / 100}`}
+                    aria-label="Amount received in rupees"
+                    className="min-h-[34px] w-28 px-2 rounded-lg border border-amber-300 bg-surface text-ink"
+                  />
+                  <span className="text-amber-900 font-medium">received by</span>
                   {(
                     [
                       { id: 'cash', label: 'Cash' },
@@ -330,6 +348,20 @@ const ExpandableBillHistoryRow: React.FC<{
                 </div>
                 {settleError && <div className="text-red-700">{settleError}</div>}
               </div>
+            )}
+
+            {(bill.payments_json?.length ?? 0) > 2 &&
+              paymentHistory(bill).map((p) => (
+                <div key={p.id} className="text-ink-2">
+                  {p.amount_paisa < 0 ? 'Given back' : 'Paid'} {formatPkr(Math.abs(p.amount_paisa))} by{' '}
+                  {paymentLabel(p.method).toLowerCase()} on {formatDateTime(p.paid_at)}
+                </div>
+              ))}
+
+            {bill.status === 'completed' && (
+              <button type="button" onClick={onRequestEdit} className="min-h-[34px] px-3 rounded-lg border border-ink/[0.15] bg-surface font-semibold text-brand-ink cursor-pointer">
+                Edit bill
+              </button>
             )}
 
             {wasCredit && bill.status === 'completed' && (
@@ -404,7 +436,8 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   onChangePaymentMethod,
   credit,
   onChangeCredit,
-  onSettleBill,
+  onPayBill,
+  onEditBill,
   onCompleteBill,
   onVoidBill,
   onBackToItems,
@@ -415,6 +448,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   const [selectedHistoryBill, setSelectedHistoryBill] = useState<BillWithItems | null>(null);
   const [voidTarget, setVoidTarget] = useState<BillWithItems | null>(null);
   const [voidReason, setVoidReason] = useState('');
+  const [editTarget, setEditTarget] = useState<BillWithItems | null>(null);
   const [historySearch, setHistorySearch] = useState('');
   const [historyView, setHistoryView] = useState<'all' | 'unpaid'>('all');
   const [historyDate, setHistoryDate] = useState('');
@@ -558,7 +592,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               </h2>
               <p className="text-xs text-ink-3 mt-0.5">
                 {isUnpaid(completedBill)
-                  ? `${formatPkr(completedBill.total_paisa)} owed by ${completedBill.customer_name}. Stock updated`
+                  ? `${formatPkr(owedPaisa(completedBill))} owed by ${completedBill.customer_name}. Stock updated`
                   : 'Sale saved and stock updated'}
                 {completedBill.pending_sync ? ' · Will sync to the server when online' : ''}
               </p>
@@ -1046,7 +1080,8 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               <div className="divide-y divide-slate-100">
                 {filteredHistory.map((b) => (
                   <ExpandableBillHistoryRow
-                    onSettle={(method) => onSettleBill(b.id, method)}
+                    onPay={(amount, method) => onPayBill(b.id, amount, method)}
+                  onRequestEdit={() => setEditTarget(b)}
                     key={b.id}
                     bill={b}
                     onOpenReceipt={() => {
@@ -1133,7 +1168,16 @@ export const BillingPage: React.FC<BillingPageProps> = ({
           )}
 
           {/* Void Confirmation Modal */}
-          {voidTarget && (
+          {editTarget && (
+        <EditBillModal
+          bill={editTarget}
+          products={products}
+          onClose={() => setEditTarget(null)}
+          onSave={(edit) => onEditBill(editTarget.id, edit)}
+        />
+      )}
+
+      {voidTarget && (
             <ModalFrame onClose={() => setVoidTarget(null)} label="Void bill" className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
               <form
                 onSubmit={handleConfirmVoid}

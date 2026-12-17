@@ -1,3 +1,4 @@
+import { applyEdit, applyPayment, type BillEdit } from '../shared/billMoney.ts';
 import type {
   BillWithItems,
   BusinessSettings,
@@ -641,35 +642,51 @@ export async function localCompleteBillAtomic(params: {
   return bill;
 }
 
-export async function localSettleBillAtomic(billId: string, method: PaymentMethod): Promise<BillWithItems> {
+export async function localPayBillAtomic(billId: string, amountPaisa: number, method: PaymentMethod): Promise<void> {
   const db = await openLocalDb();
   const deviceId = await getDeviceId();
   const now = new Date().toISOString();
   const tx = db.transaction(['bills', 'sync_queue'], 'readwrite');
   const billStore = tx.objectStore('bills');
-
   const bill = (await reqToPromise(billStore.get(billId))) as BillWithItems | undefined;
   if (!bill) throw new Error('Bill not found.');
-  if (bill.status === 'voided') throw new Error('A voided bill cannot be marked as paid.');
-  if (bill.payment_status !== 'unpaid') return bill;
 
-  const updated: BillWithItems = { ...bill, payment_status: 'paid', payment_method: method, paid_at: now };
-  billStore.put(updated);
-
-  const clientTxId = crypto.randomUUID();
+  const payment = { id: crypto.randomUUID(), amount_paisa: amountPaisa, method, paid_at: now };
+  billStore.put(applyPayment(bill, payment));
   tx.objectStore('sync_queue').put({
-    id: clientTxId,
-    client_tx_id: clientTxId,
-    device_id: deviceId,
-    operation_type: 'SETTLE_BILL',
-    payload: { bill_id: billId, payment_method: method, paid_at: now },
-    created_at: now,
-    attempts: 0,
-    last_error: null,
+    id: payment.id, client_tx_id: payment.id, device_id: deviceId, operation_type: 'PAY_BILL',
+    payload: { bill_id: billId, payment }, created_at: now, attempts: 0, last_error: null,
   } satisfies SyncQueueItem);
-
   await txDone(tx);
-  return updated;
+}
+
+export async function localEditBillAtomic(billId: string, edit: BillEdit, allowOversell: boolean): Promise<void> {
+  const db = await openLocalDb();
+  const deviceId = await getDeviceId();
+  const tx = db.transaction(['bills', 'products', 'sync_queue'], 'readwrite');
+  const billStore = tx.objectStore('bills');
+  const prodStore = tx.objectStore('products');
+  const bill = (await reqToPromise(billStore.get(billId))) as BillWithItems | undefined;
+  if (!bill) throw new Error('Bill not found.');
+
+  const products = new Map(((await reqToPromise(prodStore.getAll())) as Product[]).map((p) => [p.id, p]));
+  const { bill: updated, stock } = applyEdit(bill, edit, products);
+  for (const s of stock) {
+    const prod = products.get(s.product_id);
+    if (!prod) continue;
+    const qty = Math.round((prod.current_qty - s.delta) * 1000) / 1000;
+    if (s.delta > 0 && qty < 0 && !allowOversell) {
+      tx.abort();
+      throw new Error(`Insufficient stock for ${prod.name}: only ${prod.current_qty} ${prod.unit} more available.`);
+    }
+    prodStore.put({ ...prod, current_qty: qty, version: prod.version + 1, updated_at: edit.edited_at });
+  }
+  billStore.put(updated);
+  tx.objectStore('sync_queue').put({
+    id: edit.edit_id, client_tx_id: edit.edit_id, device_id: deviceId, operation_type: 'EDIT_BILL',
+    payload: { bill_id: billId, edit }, created_at: edit.edited_at, attempts: 0, last_error: null,
+  } satisfies SyncQueueItem);
+  await txDone(tx);
 }
 
 export async function localVoidBillAtomic(billId: string, reason: string): Promise<BillWithItems> {

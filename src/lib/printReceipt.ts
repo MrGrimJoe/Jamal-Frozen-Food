@@ -1,6 +1,7 @@
 import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from './currency.ts';
 import { billPaymentLabel } from '../shared/paymentLabel.ts';
+import { owedPaisa } from '../shared/billMoney.ts';
 import { isUnpaid } from '../shared/credit.ts';
 
 function escapeHtml(raw: string): string {
@@ -94,7 +95,7 @@ export function buildPrintableReceiptHtml(
     .totals { border-top: 1px dashed #94a3b8; padding-top: 8px; }
     .grand-total { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; border-top: 1px solid #cbd5e1; padding-top: 6px; margin-top: 6px; }
     .footer { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #94a3b8; text-align: center; font-family: system-ui, -apple-system, sans-serif; font-size: 11px; color: #475569; }
-    .print-btn { display: block; width: 100%; margin-top: 16px; padding: 10px; border: 0; border-radius: 8px; background: #0d6e6e; color: #fff; font-weight: 600; cursor: pointer; }
+    .print-btn { display: block; width: 100%; margin-top: 16px; padding: 10px; border: 0; border-radius: 8px; background: #4B1D6B; color: #fff; font-weight: 600; cursor: pointer; }
     @media print {
       body { padding: 0; }
       .print-btn { display: none; }
@@ -129,7 +130,7 @@ export function buildPrintableReceiptHtml(
     <div class="sum-row"><span>Subtotal</span><span>${escapeHtml(formatPkr(bill.subtotal_paisa))}</span></div>
     ${discountRow}
     <div class="grand-total"><span>TOTAL</span><span>${escapeHtml(formatPkr(bill.total_paisa))}</span></div>
-    ${isUnpaid(bill) ? `<div style="margin-top:8px;padding:5px;border:1.5px solid #000;text-align:center;font-weight:700;">AMOUNT DUE: ${escapeHtml(formatPkr(bill.total_paisa))}</div>` : ''}
+    ${isUnpaid(bill) ? `<div style="margin-top:8px;padding:5px;border:1.5px solid #000;text-align:center;font-weight:700;">PAID: ${escapeHtml(formatPkr(bill.paid_paisa ?? 0))}<br>AMOUNT DUE: ${escapeHtml(formatPkr(owedPaisa(bill)))}</div>` : ''}
   </div>
   ${footer}
   <button class="print-btn" onclick="window.print()">Print Receipt</button>
@@ -166,7 +167,7 @@ export function buildPlainReceiptText(
     lines.push(`Discount: -${formatPkr(bill.discount_paisa)}`);
   }
   lines.push(`TOTAL:    ${formatPkr(bill.total_paisa)}`);
-  if (isUnpaid(bill)) lines.push(`AMOUNT DUE: ${formatPkr(bill.total_paisa)}`);
+  if (isUnpaid(bill)) lines.push(`PAID: ${formatPkr(bill.paid_paisa ?? 0)}`, `AMOUNT DUE: ${formatPkr(owedPaisa(bill))}`);
   if (settings.receipt_footer) {
     lines.push('--------------------------------');
     lines.push(settings.receipt_footer);
