@@ -18,7 +18,7 @@ export default defineConfig(() => {
           name: 'Jamal Frozen Food POS',
           short_name: 'Jamal Frozen',
           description: 'Offline-first POS, inventory management, billing, and analytics for Jamal Frozen Food.',
-          theme_color: '#5B21B6',
+          theme_color: '#4C1D95',
           background_color: '#EEF2F5',
           display: 'standalone',
           start_url: '/',

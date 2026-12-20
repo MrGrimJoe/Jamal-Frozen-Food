@@ -173,7 +173,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-red-600 origin-center transition-transform duration-200 ${
+                  className={`absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-brand origin-center transition-transform duration-200 ${
                     active ? 'scale-y-100' : 'scale-y-0'
                   }`}
                 />

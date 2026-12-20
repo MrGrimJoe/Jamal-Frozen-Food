@@ -487,7 +487,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       type="button"
                       onClick={() => setCustomSizeOpen((v) => !v)}
                       className={`min-h-[32px] px-2.5 rounded-full border border-dashed text-xs font-medium cursor-pointer flex items-center gap-1 ${
-                        customSizeOpen ? 'border-brand-ink text-brand-ink bg-brand/[0.06]' : 'border-slate-400 text-ink-3 hover:bg-slate-50'
+                        customSizeOpen ? 'border-brand-ink text-brand-ink bg-slate-100' : 'border-slate-400 text-ink-3 hover:bg-slate-50'
                       }`}
                     >
                       <Plus className="w-3 h-3" />
@@ -836,7 +836,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           )}
 
           {notice && (
-            <div role="status" className="rounded-xl border border-brand-ink/20 bg-brand/[0.06] px-3 py-2 text-xs text-brand-ink">
+            <div role="status" className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs text-brand-ink">
               {notice}
             </div>
           )}
@@ -869,7 +869,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   onClick={() => {
                     submitMode.current = 'another';
                   }}
-                  className="min-h-[42px] px-4 rounded-xl border border-brand-ink bg-surface text-brand-ink text-sm font-semibold hover:bg-brand/[0.06] disabled:opacity-60 cursor-pointer"
+                  className="min-h-[42px] px-4 rounded-xl border border-brand-ink bg-surface text-brand-ink text-sm font-semibold hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
                 >
                   Save &amp; add another size
                 </button>

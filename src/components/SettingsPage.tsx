@@ -578,7 +578,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <button
               type="button"
               onClick={onManualSync}
-              className="min-h-[36px] px-2 -mr-2 rounded-lg text-xs font-semibold text-brand-ink hover:bg-brand/[0.06] flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[36px] px-2 -mr-2 rounded-lg text-xs font-semibold text-brand-ink hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Sync now</span>

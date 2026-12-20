@@ -678,7 +678,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                   aria-pressed={groupByBrand}
                   className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors flex items-center gap-1.5 ${
                     groupByBrand
-                      ? 'bg-brand/[0.08] border border-brand-ink/30 text-brand-ink'
+                      ? 'bg-slate-100 border border-brand-ink text-brand-ink'
                       : 'bg-surface border border-ink/[0.1] text-ink-3 hover:bg-slate-50'
                   }`}
                 >

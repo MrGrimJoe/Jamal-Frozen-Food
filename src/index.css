@@ -60,28 +60,28 @@
   --color-slate-800: #262121;
   --color-slate-900: #161212;
   --color-slate-950: #0c0909;
-  --color-teal-50: #f6f2fe;
-  --color-teal-100: #ece4fc;
-  --color-teal-200: #d9c9f9;
-  --color-teal-300: #bb9cf3;
-  --color-teal-400: #9a68e8;
-  --color-teal-500: #7c3ddb;
-  --color-teal-600: #6a2bc4;
-  --color-teal-700: #5b21b6;
-  --color-teal-800: #491b92;
-  --color-teal-900: #38156f;
-  --color-teal-950: #230c47;
-  --color-emerald-50: #f6f2fe;
-  --color-emerald-100: #ece4fc;
-  --color-emerald-200: #d9c9f9;
-  --color-emerald-300: #bb9cf3;
-  --color-emerald-400: #9a68e8;
-  --color-emerald-500: #7c3ddb;
-  --color-emerald-600: #6a2bc4;
-  --color-emerald-700: #5b21b6;
-  --color-emerald-800: #491b92;
-  --color-emerald-900: #38156f;
-  --color-emerald-950: #230c47;
+  --color-teal-50: #f7f7f8;
+  --color-teal-100: #efeff1;
+  --color-teal-200: #e2e2e6;
+  --color-teal-300: #c9c9d0;
+  --color-teal-400: #8a63d2;
+  --color-teal-500: #6d3fc0;
+  --color-teal-600: #5a2aa8;
+  --color-teal-700: #4c1d95;
+  --color-teal-800: #3b1675;
+  --color-teal-900: #2d1158;
+  --color-teal-950: #1c0a38;
+  --color-emerald-50: #f7f7f8;
+  --color-emerald-100: #efeff1;
+  --color-emerald-200: #e2e2e6;
+  --color-emerald-300: #c9c9d0;
+  --color-emerald-400: #8a63d2;
+  --color-emerald-500: #6d3fc0;
+  --color-emerald-600: #5a2aa8;
+  --color-emerald-700: #4c1d95;
+  --color-emerald-800: #3b1675;
+  --color-emerald-900: #2d1158;
+  --color-emerald-950: #1c0a38;
   --color-red-50: #fdf0f3;
   --color-red-100: #fbdde3;
   --color-red-200: #f6b9c4;
@@ -111,15 +111,15 @@
     color-scheme: light;
     --c-canvas: #ffffff;
     --c-surface: #ffffff;
-    --c-rail: #f5f4f6;
+    --c-rail: #f5f5f6;
     --c-subtle: #faf8f8;
     --c-ink: #161212;
     --c-ink-2: #3d3737;
     --c-ink-3: #665f5f;
-    --c-brand: #5b21b6;
-    --c-brand-strong: #3f1480;
-    --c-brand-ink: #6a2bc4;
-    --c-brand-tint: #f3edfd;
+    --c-brand: #4c1d95;
+    --c-brand-strong: #2d1158;
+    --c-brand-ink: #2d1158;
+    --c-brand-tint: #f4f4f5;
     --c-inverse: #0c0909;
     --c-on-inverse: #ffffff;
   }
@@ -316,3 +316,12 @@ select:focus-visible,
   outline-offset: 2px;
 }
 
+
+/* Disabled primary buttons go neutral grey instead of a washed-out purple. */
+button:disabled.bg-brand,
+button:disabled[class*='bg-teal-'] {
+  background-color: #d4d4d8 !important;
+  color: #71717a !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
