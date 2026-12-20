@@ -7,7 +7,7 @@ The interface is a work tool used all day at a counter, so it favours legibility
 - **Quiet surfaces.** White cards on a white canvas, thin borders, minimal shadow. No blur, glow or gradient effects.
 - **One typeface.** Instrument Sans for everything, with tabular figures so prices and quantities line up. JetBrains Mono is used only for SKUs, barcodes and receipts. Fonts are bundled in `public/fonts/` so the app looks the same offline.
 - **Sentence case** for labels, buttons and headings ("Low stock", "Add item"). No tracked all-caps labels.
-- **Colour carries meaning.** Plum is the brand, primary action and confirmed state. Saffron (`amber`) means low stock or unpaid and is never used as text on white. Ruby (`red`) means out of stock or destructive. Nothing else is coloured for decoration.
+- **Colour carries meaning.** Wine is the brand, primary action and confirmed state. Saffron (`amber`) means low stock or unpaid and is never used as text on white. Ruby (`red`) means out of stock or destructive. Nothing else is coloured for decoration.
 
 ## Interaction
 
