@@ -710,6 +710,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <option value="g">Grams (g)</option>
                   <option value="custom">Custom unit...</option>
                 </select>
+                <label className="mt-2 flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={unitSelect === 'kg'}
+                    onChange={(e) => setUnitSelect(e.target.checked ? 'kg' : 'packets')}
+                    className="accent-[var(--c-brand)]"
+                  />
+                  Sold by weight (price and stock per kg)
+                </label>
                 {unitSelect === 'custom' && (
                   <input
                     type="text"

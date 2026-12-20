@@ -974,12 +974,12 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
             className="w-full min-h-[48px] px-4 rounded-2xl bg-inverse text-on-inverse shadow-[0_10px_25px_-5px_rgba(11,18,32,0.35)] flex items-center justify-between gap-3 active:scale-[0.985] transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <Receipt className="w-4 h-4 text-teal-300 shrink-0" />
+              <Receipt className="w-4 h-4 text-amber-300 shrink-0" />
               <span className="text-sm font-medium truncate">
                 Bill ({formatQty(cartSummary.count)} items)
               </span>
             </div>
-            <span className="tabular-nums text-sm font-bold text-teal-300 shrink-0 flex items-center gap-1">
+            <span className="tabular-nums text-sm font-bold text-amber-300 shrink-0 flex items-center gap-1">
               {formatPkr(cartSummary.totalPaisa)}
               <ArrowRight className="w-4 h-4" />
             </span>

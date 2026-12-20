@@ -1,3 +1,4 @@
+import type { BillEdit } from './shared/billMoney.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { AnalyticsPage } from './components/AnalyticsPage.tsx';
@@ -23,7 +24,8 @@ import {
   localUpsertCategory,
   localUpsertProduct,
   localVoidBillAtomic,
-  localSettleBillAtomic,
+  localPayBillAtomic,
+  localEditBillAtomic,
   resolveConflictRecord,
   saveDraftCart,
 } from './lib/indexedDb.ts';
@@ -276,7 +278,9 @@ export default function App() {
   const handleAddToCart = useCallback(
     (product: Product): string | null => {
       const existing = cartItems.find((i) => i.productId === product.id);
-      const nextQty = Math.round(((existing?.qty ?? 0) + 1) * 1000) / 1000;
+      // Loose stock under 1 kg can still be added: start with whatever is left.
+      const firstQty = product.unit === 'kg' && product.current_qty > 0 ? Math.min(1, product.current_qty) : 1;
+      const nextQty = Math.round((existing ? existing.qty + 1 : firstQty) * 1000) / 1000;
       const allowOversell = settings.allow_oversell === 1;
 
       if (!allowOversell && (product.current_qty <= 0 || nextQty > product.current_qty)) {
@@ -303,7 +307,7 @@ export default function App() {
           name: productLabel(product),
           sku: product.sku,
           unit: product.unit,
-          qty: 1,
+          qty: firstQty,
           unitPricePaisa: product.selling_price_paisa,
           unitCostPaisa: product.purchase_cost_paisa,
           availableQty: product.current_qty,
@@ -363,8 +367,14 @@ export default function App() {
     return completed;
   };
 
-  const handleSettleBill = async (billId: string, method: PaymentMethod) => {
-    await localSettleBillAtomic(billId, method);
+  const handlePayBill = async (billId: string, amountPaisa: number, method: PaymentMethod) => {
+    await localPayBillAtomic(billId, amountPaisa, method);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
+  const handleEditBill = async (billId: string, edit: BillEdit) => {
+    await localEditBillAtomic(billId, edit, settings.allow_oversell === 1);
     await refreshFromIndexedDb();
     triggerSync();
   };
@@ -554,7 +564,8 @@ export default function App() {
             credit={credit}
             onChangeCredit={setCredit}
             onCompleteBill={handleCompleteBill}
-            onSettleBill={handleSettleBill}
+            onPayBill={handlePayBill}
+            onEditBill={handleEditBill}
             onVoidBill={handleVoidBill}
             onBackToItems={() => setSection('items')}
           />

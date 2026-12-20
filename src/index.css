@@ -47,36 +47,80 @@
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Cold, slightly teal-shifted greys replace Tailwind's default slate scale (light theme). */
+/* Plum, ruby and saffron on white. Tailwind's own scales are remapped so every screen follows. */
 @theme {
-  --color-slate-50: #f4f7f9;
-  --color-slate-100: #e9eff3;
-  --color-slate-200: #d9e2e8;
-  --color-slate-300: #bfccd6;
-  --color-slate-400: #7a8d9d;
-  --color-slate-500: #4f6475;
-  --color-slate-600: #475a69;
-  --color-slate-700: #334654;
-  --color-slate-800: #1f303d;
-  --color-slate-900: #0f1e2a;
-  --color-slate-950: #08131b;
+  --color-slate-50: #faf8fc;
+  --color-slate-100: #f1edf5;
+  --color-slate-200: #e5dfeb;
+  --color-slate-300: #cfc6d8;
+  --color-slate-400: #8f819c;
+  --color-slate-500: #665775;
+  --color-slate-600: #584a66;
+  --color-slate-700: #443552;
+  --color-slate-800: #2f223b;
+  --color-slate-900: #1e1228;
+  --color-slate-950: #130a1b;
+  --color-teal-50: #f6f1fa;
+  --color-teal-100: #ece2f4;
+  --color-teal-200: #dac7e9;
+  --color-teal-300: #c0a0da;
+  --color-teal-400: #9d6fc2;
+  --color-teal-500: #7d47a6;
+  --color-teal-600: #642f8c;
+  --color-teal-700: #4b1d6b;
+  --color-teal-800: #3d1857;
+  --color-teal-900: #2f1244;
+  --color-teal-950: #1e0b2d;
+  --color-emerald-50: #f6f1fa;
+  --color-emerald-100: #ece2f4;
+  --color-emerald-200: #dac7e9;
+  --color-emerald-300: #c0a0da;
+  --color-emerald-400: #9d6fc2;
+  --color-emerald-500: #7d47a6;
+  --color-emerald-600: #642f8c;
+  --color-emerald-700: #4b1d6b;
+  --color-emerald-800: #3d1857;
+  --color-emerald-900: #2f1244;
+  --color-emerald-950: #1e0b2d;
+  --color-red-50: #fdf0f3;
+  --color-red-100: #fbdde3;
+  --color-red-200: #f6b9c4;
+  --color-red-300: #ee8a9d;
+  --color-red-400: #e0526d;
+  --color-red-500: #c92a4b;
+  --color-red-600: #b4163c;
+  --color-red-700: #961033;
+  --color-red-800: #7a0f2c;
+  --color-red-900: #5f0d24;
+  --color-red-950: #3d0716;
+  --color-amber-50: #fff9e8;
+  --color-amber-100: #fdefc4;
+  --color-amber-200: #fbe08c;
+  --color-amber-300: #f5cb4f;
+  --color-amber-400: #eeb82a;
+  --color-amber-500: #e2a612;
+  --color-amber-600: #b88308;
+  --color-amber-700: #8a6207;
+  --color-amber-800: #6e4e09;
+  --color-amber-900: #573e0b;
+  --color-amber-950: #332404;
 }
 
 @layer base {
   :root {
     color-scheme: light;
-    --c-canvas: #eef2f5;
+    --c-canvas: #ffffff;
     --c-surface: #ffffff;
-    --c-rail: #e5ecf0;
-    --c-subtle: #f6f9fa;
-    --c-ink: #0c1a24;
-    --c-ink-2: #2f4252;
-    --c-ink-3: #4f6475;
-    --c-brand: #0d6e6e;
-    --c-brand-strong: #0a5a5a;
-    --c-brand-ink: #0b6666;
-    --c-brand-tint: #e3f1f0;
-    --c-inverse: #0c1a24;
+    --c-rail: #f6f1fa;
+    --c-subtle: #fbf9fd;
+    --c-ink: #1e1228;
+    --c-ink-2: #443552;
+    --c-ink-3: #665775;
+    --c-brand: #4b1d6b;
+    --c-brand-strong: #371350;
+    --c-brand-ink: #4b1d6b;
+    --c-brand-tint: #f2eaf8;
+    --c-inverse: #1e1228;
     --c-on-inverse: #ffffff;
   }
 

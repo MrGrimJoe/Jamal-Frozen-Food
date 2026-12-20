@@ -117,7 +117,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
       >
         <div className="h-14 px-3 flex items-center shrink-0">
           <span className="w-10 h-10 flex items-center justify-center shrink-0">
-            <span className="w-7 h-7 rounded-lg bg-brand flex items-center justify-center shadow-xs">
+            <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center shadow-xs">
               <img src="/icon.svg" alt="Jamal Frozen Food" className="w-4 h-4" />
             </span>
           </span>
@@ -173,7 +173,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-brand-ink origin-center transition-transform duration-200 ${
+                  className={`absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-red-600 origin-center transition-transform duration-200 ${
                     active ? 'scale-y-100' : 'scale-y-0'
                   }`}
                 />
@@ -183,7 +183,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
                 <span className={`flex-1 min-w-0 text-left truncate ${labelFade}`}>{item.label}</span>
                 {item.badge !== undefined && (
                   <span className={`mr-2.5 flex items-center gap-1.5 shrink-0 ${labelFade}`}>
-                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-ink text-[10px] font-semibold flex items-center justify-center tabular-nums">
                       {item.badge}
                     </span>
                     <span className="text-[11px] font-semibold text-ink-2 tabular-nums">{formatPkr(cartTotalPaisa)}</span>
@@ -317,7 +317,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               <div className="relative">
                 <Icon className="w-5 h-5 transition-[stroke-width]" strokeWidth={active ? 2.25 : 1.75} />
                 {tab.count !== undefined && tab.count > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-brand text-white text-[10px] tabular-nums font-semibold flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-ink text-[10px] tabular-nums font-semibold flex items-center justify-center">
                     {tab.count}
                   </span>
                 )}
