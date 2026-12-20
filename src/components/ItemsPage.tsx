@@ -60,7 +60,7 @@ interface ItemsPageProps {
 const TILE_TONES = [
   'bg-teal-50 text-teal-800 border-teal-200/70',
   'bg-sky-50 text-sky-800 border-sky-200/70',
-  'bg-red-50 text-red-800 border-red-200/70',
+  'bg-indigo-50 text-indigo-800 border-indigo-200/70',
   'bg-amber-50 text-amber-800 border-amber-200/70',
   'bg-slate-100 text-slate-700 border-slate-200/80',
 ];
