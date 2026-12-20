@@ -25,6 +25,7 @@ import { cleanLabel, productLabel } from '../../src/shared/productLabel.ts';
 import { nextReceiptNumber, receiptDayPrefix } from '../../src/shared/receiptNumber.ts';
 import { cleanCustomerName, cleanCustomerPhone, isUnpaid } from '../../src/shared/credit.ts';
 import { computeInventoryOverview } from '../../src/shared/inventoryStatus.ts';
+import { applyEdit, applyPayment, owedPaisa, type BillEdit, type BillPayment } from '../../src/shared/billMoney.ts';
 
 /** Turn raw SQLite/D1 constraint failures into messages a shop owner can act on. */
 export function friendlyError(err: unknown, fallback = 'Something went wrong.'): string {
@@ -659,6 +660,44 @@ export async function completeBill(
   };
 }
 
+async function readBill(db: D1Database, billId: string): Promise<BillWithItems> {
+  const bill = await db.prepare('SELECT * FROM bills WHERE id = ?').bind(billId).first<Bill>();
+  if (!bill) throw new Error('Bill not found.');
+  const itemsRes = await db.prepare('SELECT * FROM bill_items WHERE bill_id = ?').bind(billId).all<BillItem>();
+  return { ...bill, items: itemsRes.results || [] };
+}
+
+function saveMoneyStmt(db: D1Database, b: Bill): D1PreparedStatement {
+  return db
+    .prepare('UPDATE bills SET payment_status = ?, payment_method = ?, paid_at = ?, paid_paisa = ?, payments_json = ? WHERE id = ?')
+    .bind(b.payment_status, b.payment_method, b.paid_at ?? null, b.paid_paisa ?? 0, b.payments_json ?? '[]', b.id);
+}
+
+export async function payBill(
+  db: D1Database,
+  billId: string,
+  payment: BillPayment,
+  deviceId: string
+): Promise<BillWithItems> {
+  if (!PAYMENT_METHODS.includes(payment.method)) {
+    throw new Error('Choose how the customer paid: cash, bank transfer or other.');
+  }
+  const bill = await readBill(db, billId);
+  const next = applyPayment(bill, payment);
+  if (next === bill) return bill;
+  await db.batch([
+    saveMoneyStmt(db, next),
+    db
+      .prepare(
+        `INSERT INTO audit_logs (id, actor, action, entity_type, entity_id, details_json, ip_address, created_at)
+         VALUES (?, 'owner', 'PAY_BILL', 'bills', ?, ?, '', ?)`
+      )
+      .bind(crypto.randomUUID(), billId, JSON.stringify({ ...payment, device_id: deviceId }), new Date().toISOString()),
+  ]);
+  return readBill(db, billId);
+}
+
+/** Pays whatever is still owed. Settling twice (a retried sync) is harmless. */
 export async function settleBill(
   db: D1Database,
   billId: string,
@@ -670,42 +709,103 @@ export async function settleBill(
     throw new Error('Choose how the customer paid: cash, bank transfer or other.');
   }
 
-  const bill = await db.prepare('SELECT * FROM bills WHERE id = ?').bind(billId).first<Bill>();
-  if (!bill) throw new Error('Bill not found.');
+  const bill = await readBill(db, billId);
   if (bill.status === 'voided') throw new Error('A voided bill cannot be marked as paid.');
-
-  const itemsRes = await db.prepare('SELECT * FROM bill_items WHERE bill_id = ?').bind(billId).all<BillItem>();
-  const items = itemsRes.results || [];
   if (bill.payment_status !== 'unpaid') {
-    return { bill: { ...bill, items }, alreadyPaid: true };
+    return { bill, alreadyPaid: true };
   }
 
-  const when = paidAt || new Date().toISOString();
-  await db.batch([
+  const payment: BillPayment = {
+    id: crypto.randomUUID(),
+    amount_paisa: owedPaisa(bill),
+    method,
+    paid_at: paidAt || new Date().toISOString(),
+  };
+  return { bill: await payBill(db, billId, payment, deviceId), alreadyPaid: false };
+}
+
+export async function editBill(
+  db: D1Database,
+  billId: string,
+  edit: BillEdit,
+  deviceId: string
+): Promise<BillWithItems> {
+  const before = await readBill(db, billId);
+  if (before.last_edit_id === edit.edit_id) return before;
+
+  const productsRes = await db.prepare('SELECT * FROM products').all<Product>();
+  const products = new Map((productsRes.results || []).map((p) => [p.id, p]));
+  const { bill, stock } = applyEdit(before, edit, products);
+
+  const stmts: D1PreparedStatement[] = [
     db
-      .prepare("UPDATE bills SET payment_status = 'paid', payment_method = ?, paid_at = ? WHERE id = ?")
-      .bind(method, when, billId),
+      .prepare(
+        `UPDATE bills SET subtotal_paisa = ?, discount_type = ?, discount_value = ?, discount_paisa = ?, total_paisa = ?,
+          customer_name = ?, customer_phone = ?, revision = ?, last_edit_id = ? WHERE id = ?`
+      )
+      .bind(
+        bill.subtotal_paisa,
+        bill.discount_type,
+        bill.discount_value,
+        bill.discount_paisa,
+        bill.total_paisa,
+        bill.customer_name,
+        bill.customer_phone,
+        bill.revision,
+        edit.edit_id,
+        billId
+      ),
+    saveMoneyStmt(db, bill),
+    db.prepare('DELETE FROM bill_items WHERE bill_id = ?').bind(billId),
+    ...bill.items.map((i) =>
+      db
+        .prepare(
+          `INSERT INTO bill_items (id, bill_id, product_id, product_name_snapshot, unit_snapshot, qty,
+            unit_price_paisa, unit_cost_paisa, line_total_paisa, line_cost_paisa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          i.id,
+          billId,
+          i.product_id,
+          i.product_name_snapshot,
+          i.unit_snapshot,
+          i.qty,
+          i.unit_price_paisa,
+          i.unit_cost_paisa,
+          i.line_total_paisa,
+          i.line_cost_paisa
+        )
+    ),
+    ...stock.flatMap((s) => [
+      db
+        .prepare('UPDATE products SET current_qty = ROUND(current_qty - ?, 3), version = version + 1, updated_at = ? WHERE id = ?')
+        .bind(s.delta, edit.edited_at, s.product_id),
+      db
+        .prepare(
+          `INSERT INTO stock_movements (id, tx_id, product_id, qty_change, movement_type, reference_type, reference_id, reason, device_id, created_at)
+           VALUES (?, ?, ?, ?, 'correction', 'bill_edit', ?, ?, ?, ?)`
+        )
+        .bind(
+          crypto.randomUUID(),
+          `${edit.edit_id}:${s.product_id}`,
+          s.product_id,
+          -s.delta,
+          billId,
+          `Bill edited (${bill.receipt_number})`,
+          deviceId,
+          edit.edited_at
+        ),
+    ]),
     db
       .prepare(
         `INSERT INTO audit_logs (id, actor, action, entity_type, entity_id, details_json, ip_address, created_at)
-         VALUES (?, 'owner', 'SETTLE_BILL', 'bills', ?, ?, '', ?)`
+         VALUES (?, 'owner', 'EDIT_BILL', 'bills', ?, ?, '', ?)`
       )
-      .bind(
-        crypto.randomUUID(),
-        billId,
-        JSON.stringify({
-          receipt_number: bill.receipt_number,
-          customer_name: bill.customer_name,
-          total_paisa: bill.total_paisa,
-          payment_method: method,
-          device_id: deviceId,
-        }),
-        when
-      ),
-  ]);
+      .bind(crypto.randomUUID(), billId, JSON.stringify({ before, after: bill, device_id: deviceId }), new Date().toISOString()),
+  ];
 
-  const updated = (await db.prepare('SELECT * FROM bills WHERE id = ?').bind(billId).first<Bill>())!;
-  return { bill: { ...updated, items }, alreadyPaid: false };
+  await db.batch(stmts);
+  return readBill(db, billId);
 }
 
 export async function voidBill(
@@ -1161,6 +1261,12 @@ export async function processSyncBatch(
       } else if (op.operation_type === 'SETTLE_BILL') {
         const p = op.payload as { bill_id: string; payment_method: PaymentMethod; paid_at?: string };
         await settleBill(db, p.bill_id, p.payment_method, p.paid_at, op.device_id);
+      } else if (op.operation_type === 'PAY_BILL') {
+        const p = op.payload as { bill_id: string; payment: BillPayment };
+        await payBill(db, p.bill_id, p.payment, op.device_id);
+      } else if (op.operation_type === 'EDIT_BILL') {
+        const p = op.payload as { bill_id: string; edit: BillEdit };
+        await editBill(db, p.bill_id, p.edit, op.device_id);
       } else if (op.operation_type === 'RECEIVE_STOCK') {
         await receiveStock(db, {
           ...(op.payload as unknown as ReceiveStockInput),
@@ -1345,7 +1451,7 @@ export async function getAnalytics(db: D1Database, startIso: string, endIso: str
     range: { start: startIso, end: endIso },
     salesOverview: {
       totalSalesPaisa,
-      unpaidPaisa: completedBills.filter(isUnpaid).reduce((sum, b) => sum + b.total_paisa, 0),
+      unpaidPaisa: completedBills.filter(isUnpaid).reduce((sum, b) => sum + owedPaisa(b), 0),
       unpaidCount: completedBills.filter(isUnpaid).length,
       billCount: completedBills.length,
       voidedCount: voidedRow?.c ?? 0,

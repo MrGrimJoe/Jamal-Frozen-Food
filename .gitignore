@@ -10,3 +10,5 @@ coverage/
 # Local runtime database and uploads
 data/
 dev-dist/
+.wrangler/
+.dev.vars
