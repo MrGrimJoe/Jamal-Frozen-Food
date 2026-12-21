@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  SlidersHorizontal,
   AlertTriangle,
   ArrowDownUp,
   ArrowRight,
@@ -163,12 +164,12 @@ const ProductGridCard: React.FC<{
           <span className="truncate">{categoryName || 'Uncategorized'}</span>
         </div>
 
-        <div className="mt-3 flex items-baseline justify-between gap-x-2">
-          <span className="text-[17px] leading-none font-semibold text-ink tabular-nums">
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+          <span className="text-[17px] leading-none font-semibold text-ink tabular-nums whitespace-nowrap">
             {formatPkr(p.selling_price_paisa)}
           </span>
           <span
-            className={`text-[12px] tabular-nums ${
+            className={`text-[12px] tabular-nums whitespace-nowrap ${
               isOut ? 'text-red-700 font-semibold' : isLow ? 'text-amber-700 font-semibold' : 'text-ink-3'
             }`}
           >
@@ -451,6 +452,8 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
     }
   );
   const [search, setSearch] = useState('');
+  // On a phone the filters, view switch and secondary actions stay tucked away until asked for.
+  const { expanded: optionsOpen, toggle: toggleOptions } = useDisclosure(false);
   const [groupByBrand, setGroupByBrand] = usePersistentState('items:groupByBrand', true);
   const [displayMode, setDisplayMode] = usePersistentState<InventoryDisplayMode>(
     'items:displayMode',
@@ -467,6 +470,8 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
   const selectedBrand = filters.brand;
   const stockFilter = filters.stock;
   const showInactive = filters.showInactive;
+  const activeFilterCount =
+    (selectedCategory !== 'all' ? 1 : 0) + (selectedBrand !== 'all' ? 1 : 0) + (stockFilter !== 'all' ? 1 : 0) + (showInactive ? 1 : 0);
   const isSearching = search.trim().length > 0;
 
   const setSelectedCategory = (category: string) => setSavedFilters((f) => ({ ...f, category }));
@@ -581,10 +586,26 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
             <div className="flex items-center gap-2 ml-auto shrink-0">
               <button
                 type="button"
+                onClick={toggleOptions}
+                aria-expanded={optionsOpen}
+                aria-label="Filters and more"
+                className={`sm:hidden relative min-h-[44px] min-w-[44px] px-3 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+                  optionsOpen ? 'bg-inverse text-on-inverse border-transparent' : 'bg-surface border-ink/[0.1] text-ink-2'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] font-semibold flex items-center justify-center">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() => onOpenStockManagement('receive')}
                 aria-label="Stock"
                 title="Stock"
-                className="min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="hidden sm:flex min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <ArrowDownUp className="w-3.5 h-3.5 shrink-0 text-ink-3" />
                 <span className="hidden sm:inline">Stock</span>
@@ -594,7 +615,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                 onClick={onOpenCategories}
                 aria-label="Categories"
                 title="Categories"
-                className="min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="hidden sm:flex min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <FolderOpen className="w-3.5 h-3.5 shrink-0 text-ink-3" />
                 <span className="hidden sm:inline">Categories</span>
@@ -603,7 +624,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                 type="button"
                 onClick={onOpenAddProduct}
                 aria-label="Add item"
-                className="min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span className="hidden sm:inline">Add item</span>
@@ -611,9 +632,25 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
             </div>
           </div>
 
-          {/* Filters & Display Toggle */}
-          <div className="flex items-center justify-between gap-2 sm:flex-wrap">
-            <div className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&>*]:shrink-0">
+          {/* Filters & Display Toggle: always shown from tablet width up, behind the Options button on phones */}
+          <div className={`${optionsOpen ? 'flex' : 'hidden'} sm:flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-2 sm:flex-wrap`}>
+            <div className="sm:hidden grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenStockManagement('receive')}
+                className="min-h-[44px] rounded-xl border border-ink/[0.1] bg-surface text-[13px] font-medium text-ink-2 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <ArrowDownUp className="w-3.5 h-3.5 text-ink-3" /> Stock
+              </button>
+              <button
+                type="button"
+                onClick={onOpenCategories}
+                className="min-h-[44px] rounded-xl border border-ink/[0.1] bg-surface text-[13px] font-medium text-ink-2 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <FolderOpen className="w-3.5 h-3.5 text-ink-3" /> Categories
+              </button>
+            </div>
+            <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap [&>*]:shrink-0">
               <div className="flex items-center gap-0.5 p-0.5 bg-rail rounded-lg">
                 {(
                   [

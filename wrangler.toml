@@ -20,4 +20,4 @@ database_id = "88b52b22-d0db-4643-a7fc-5f990d27f8ac"
 migrations_dir = "migrations"
 
 [triggers]
-crons = ["0 2 * * *"]
+crons = ["0 2 * * *", "0 16 * * *"]

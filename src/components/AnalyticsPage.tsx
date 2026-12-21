@@ -585,7 +585,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   return (
     <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
       {/* Analytics header and date filter */}
-      <div className="sticky top-[48px] md:top-0 z-20 bg-surface border-b border-ink/[0.07] px-4 sm:px-[max(1.5rem,calc((100%_-_72rem)/2_+_1.5rem))] py-3.5 space-y-3">
+      <div className="md:sticky md:top-0 z-20 bg-surface border-b border-ink/[0.07] px-4 sm:px-[max(1.5rem,calc((100%_-_72rem)/2_+_1.5rem))] py-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-lg font-bold text-ink">Analytics</h1>
@@ -602,10 +602,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             type="button"
             onClick={handleExportAllHistory}
             disabled={exporting}
-            className="min-h-[40px] px-4 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all flex items-center gap-2 whitespace-nowrap shadow-xs cursor-pointer"
+            aria-label="Export history (.xlsx)"
+            className="min-h-[44px] sm:min-h-[40px] min-w-[44px] px-3 sm:px-4 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all flex items-center justify-center gap-2 whitespace-nowrap shadow-xs cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>{exporting ? 'Generating XLSX…' : 'Export history (.xlsx)'}</span>
+            <span className="hidden sm:inline">{exporting ? 'Generating XLSX…' : 'Export history (.xlsx)'}</span>
+            {exporting && <span className="sm:hidden">…</span>}
           </button>
         </div>
 
@@ -617,7 +619,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-0.5 p-0.5 bg-rail rounded-xl">
+          <div className="flex items-center gap-0.5 p-0.5 bg-rail rounded-xl max-w-full overflow-x-auto [scrollbar-width:none] sm:flex-wrap">
             {(
               [
                 { id: 'today', label: 'Today' },
@@ -632,7 +634,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 key={p.id}
                 type="button"
                 onClick={() => setPreset(p.id)}
-                className={`min-h-[30px] px-2.5 rounded-[9px] text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
+                className={`min-h-[36px] sm:min-h-[30px] px-3 sm:px-2.5 rounded-[9px] text-xs shrink-0 font-medium whitespace-nowrap transition-all cursor-pointer ${
                   preset === p.id
                     ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(11,18,32,0.06)]'
                     : 'text-ink-3 hover:text-ink'

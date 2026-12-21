@@ -44,7 +44,28 @@ import {
   upsertProduct,
   voidBill,
 } from './pos.ts';
+import {
+  getPushStatus,
+  notifySale,
+  removeSubscription,
+  saveSubscription,
+  sendDailySummary,
+  sendTest,
+  updatePrefs,
+  type PushPrefs,
+} from './notifications.ts';
 import { json, type Env } from './types.ts';
+
+/** The nightly backup runs at 02:00 UTC; the end-of-day stock alert at 16:00 UTC (9 pm in Pakistan). */
+const DAILY_SUMMARY_CRON = '0 16 * * *';
+
+type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
+
+/** Alerts must never slow down or break a sale, so failures are logged and swallowed. */
+function runInBackground(ctx: WaitUntil | undefined, task: Promise<unknown>): void {
+  const safe = task.catch((err) => console.error('[push] failed:', err instanceof Error ? err.message : err));
+  if (ctx) ctx.waitUntil(safe);
+}
 
 const ALLOWED_IMAGE_MIME: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -65,7 +86,7 @@ async function readJson<T>(request: Request): Promise<T> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: WaitUntil): Promise<Response> {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const method = request.method.toUpperCase();
@@ -356,6 +377,57 @@ export default {
         }
       }
 
+      if (pathname === '/api/push/status' && method === 'GET') {
+        return json(await getPushStatus(env.DB, url.searchParams.get('endpoint'), url.origin));
+      }
+
+      if (pathname === '/api/push/subscribe' && method === 'POST') {
+        try {
+          const body = await readJson<{
+            subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+            device_id?: string;
+            device_label?: string;
+            prefs?: Partial<PushPrefs>;
+          }>(request);
+          const sub = body.subscription;
+          const prefs = await saveSubscription(env.DB, {
+            endpoint: sub?.endpoint || '',
+            p256dh: sub?.keys?.p256dh || '',
+            auth: sub?.keys?.auth || '',
+            device_id: body.device_id,
+            device_label: body.device_label,
+            prefs: body.prefs,
+          });
+          return json({ subscribed: true, prefs }, 201);
+        } catch (err) {
+          return json({ error: err instanceof Error ? err.message : 'Could not turn on alerts' }, 400);
+        }
+      }
+
+      if (pathname === '/api/push/prefs' && method === 'POST') {
+        try {
+          const { endpoint, prefs } = await readJson<{ endpoint?: string; prefs?: Partial<PushPrefs> }>(request);
+          return json({ prefs: await updatePrefs(env.DB, endpoint || '', prefs || {}) });
+        } catch (err) {
+          return json({ error: err instanceof Error ? err.message : 'Could not save alert choices' }, 400);
+        }
+      }
+
+      if (pathname === '/api/push/unsubscribe' && method === 'POST') {
+        const { endpoint } = await readJson<{ endpoint?: string }>(request);
+        if (endpoint) await removeSubscription(env.DB, endpoint);
+        return json({ subscribed: false });
+      }
+
+      if (pathname === '/api/push/test' && method === 'POST') {
+        try {
+          const { endpoint } = await readJson<{ endpoint?: string }>(request);
+          return json(await sendTest(env.DB, endpoint || ''));
+        } catch (err) {
+          return json({ error: err instanceof Error ? err.message : 'Test alert failed' }, 400);
+        }
+      }
+
       if (pathname === '/api/bills' && method === 'GET') {
         return json({ bills: await listBillsWithItems(env.DB, 1000) });
       }
@@ -364,6 +436,7 @@ export default {
         try {
           const body = await readJson<Parameters<typeof completeBill>[1]>(request);
           const result = await completeBill(env.DB, body);
+          if (!result.duplicate) runInBackground(ctx, notifySale(env.DB, body.client_tx_id));
           return json(result, result.duplicate ? 200 : 201);
         } catch (err) {
           return json({ error: friendlyError(err, 'Billing failed') }, 400);
@@ -430,6 +503,15 @@ export default {
             return json({ error: 'operations array is required' }, 400);
           }
           const outcome = await processSyncBatch(env.DB, operations);
+          // Sales rung up offline reach the server here, so this is when they are announced.
+          const newSales = operations.filter(
+            (op) =>
+              op.operation_type === 'COMPLETE_BILL' &&
+              outcome.results.some(
+                (r) => r.client_tx_id === op.client_tx_id && (r.status === 'applied' || r.status === 'conflict_flagged')
+              )
+          );
+          for (const op of newSales) runInBackground(ctx, notifySale(env.DB, op.client_tx_id));
           const [products, categories, settings] = await Promise.all([
             listProducts(env.DB),
             listCategories(env.DB),
@@ -582,7 +664,15 @@ export default {
     }
   },
 
-  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    if (controller.cron === DAILY_SUMMARY_CRON) {
+      try {
+        await sendDailySummary(env.DB);
+      } catch (err) {
+        console.error('[cron] daily summary failed:', err instanceof Error ? err.message : err);
+      }
+      return;
+    }
     const b2 = getB2Config(env);
     if (!b2.configured) return;
     try {

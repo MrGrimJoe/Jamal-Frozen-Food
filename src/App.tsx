@@ -122,6 +122,33 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [section]);
 
+  // Tapping a push alert opens the right screen: ?go=stock (stock overview) or ?go=bills (sales).
+  const handleDeepLink = useCallback((raw: string) => {
+    try {
+      const go = new URL(raw, window.location.origin).searchParams.get('go');
+      if (go === 'stock') {
+        writePersisted('analytics:tab', 'inventory');
+        setSection('analytics');
+      } else if (go === 'bills') {
+        setSection('billing');
+      }
+    } catch {
+      // Ignore malformed links.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (window.location.search.includes('go=')) {
+      handleDeepLink(window.location.href);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'push-navigate' && typeof event.data.url === 'string') handleDeepLink(event.data.url);
+    };
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+  }, [handleDeepLink]);
+
   useEffect(() => {
     if (!flash) return;
     const t = setTimeout(() => setFlash(null), 9000);

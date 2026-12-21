@@ -22,6 +22,7 @@ import { formatDateTime } from '../lib/currency.ts';
 import { saveOfflinePasswordVerifier } from '../lib/indexedDb.ts';
 import { useDisclosure } from '../hooks/useDisclosure.ts';
 import { ExpandableDrawer } from './ExpandableDrawer.tsx';
+import { PushAlertsSection } from './PushAlertsSection.tsx';
 
 interface SettingsPageProps {
   settings: BusinessSettings;
@@ -36,6 +37,25 @@ interface SettingsPageProps {
   onResolveConflict: (id: string) => Promise<void>;
   onAfterRestore: () => Promise<void>;
 }
+
+/** On phones each settings group stays folded to one line until it is tapped; from tablet width up it is always open. */
+const PhoneFold: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => {
+  const { expanded, toggle } = useDisclosure(false);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={expanded}
+        className="md:hidden w-full min-h-[52px] px-4 rounded-2xl bg-surface border border-ink/[0.07] flex items-center justify-between text-sm font-semibold text-ink cursor-pointer"
+      >
+        {label}
+        <ChevronDown className={`w-4 h-4 text-ink-3 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+      </button>
+      <div className={`${expanded ? 'block mt-3' : 'hidden'} md:block md:mt-0`}>{children}</div>
+    </div>
+  );
+};
 
 const inputCls =
   'w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300/80 rounded-xl bg-canvas text-ink placeholder:text-slate-400 focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all';
@@ -341,7 +361,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </div>
 
       <div className="p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
+        <PhoneFold label="Alerts on this phone">
+          <PushAlertsSection authToken={authToken} isOnline={isOnline} />
+        </PhoneFold>
+
         {/* Grouped Section 1: Business & Application */}
+        <PhoneFold label="Business & receipt preferences">
         <section className="space-y-2">
           <h2 className="px-1 font-display text-[15px] font-semibold text-ink">
             Business &amp; receipt preferences
@@ -480,8 +505,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
           </form>
         </section>
+        </PhoneFold>
 
         {/* Grouped Section 2: Security & Active Sessions */}
+        <PhoneFold label="Security & active sessions">
         <section className="space-y-2">
           <div className="px-1 flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-brand-ink" />
@@ -565,8 +592,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             )}
           </div>
         </section>
+        </PhoneFold>
 
         {/* Grouped Section 3: Infrastructure, Sync & Backblaze B2 Backups */}
+        <PhoneFold label="Sync & encrypted backups">
         <section className="space-y-2">
           <div className="px-1 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
@@ -731,6 +760,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             )}
           </div>
         </section>
+        </PhoneFold>
       </div>
     </div>
   );

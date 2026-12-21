@@ -443,6 +443,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   onBackToItems,
 }) => {
   const [subTab, setSubTab] = useState<'pos' | 'history'>('pos');
+  const [discountOpen, setDiscountOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
   const [completedBill, setCompletedBill] = useState<BillWithItems | null>(null);
   const [selectedHistoryBill, setSelectedHistoryBill] = useState<BillWithItems | null>(null);
@@ -794,9 +795,24 @@ export const BillingPage: React.FC<BillingPageProps> = ({
           {/* Right: Discount, Payment Method, Totals & Checkout */}
           <div className="lg:col-span-5 xl:col-span-4 bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5 space-y-5 lg:sticky lg:top-20">
             <div>
-              <h3 className="text-[13px] font-semibold text-ink-2 mb-2.5">
+              {/* Phones keep the discount tucked away until someone wants one; larger screens show it as before. */}
+              <button
+                type="button"
+                onClick={() => setDiscountOpen((v) => !v)}
+                aria-expanded={discountOpen || discountType !== 'none'}
+                className="lg:hidden w-full min-h-[44px] flex items-center justify-between text-[13px] font-semibold text-ink-2 cursor-pointer"
+              >
+                <span>
+                  {discountType !== 'none' ? 'Discount applied' : 'Add discount'}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-ink-3 transition-transform ${discountOpen || discountType !== 'none' ? 'rotate-180' : ''}`}
+                />
+              </button>
+              <h3 className="hidden lg:block text-[13px] font-semibold text-ink-2 mb-2.5">
                 Discount
               </h3>
+              <div className={`${discountOpen || discountType !== 'none' ? 'block' : 'hidden'} lg:block`}>
               <div className="grid grid-cols-3 gap-0.5 p-0.5 bg-rail rounded-xl mb-2.5">
                 {(
                   [
@@ -837,6 +853,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   className="w-full min-h-[40px] px-3 text-sm tabular-nums border border-slate-300/80 rounded-xl bg-canvas focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all"
                 />
               )}
+              </div>
             </div>
 
             <div>
