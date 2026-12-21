@@ -23,6 +23,7 @@ interface StockManagementModalProps {
     receivedAt: string;
     notes?: string;
   }) => Promise<void>;
+  onVoidReceipt: (receiptId: string, reason: string) => Promise<void>;
   onAdjustStock: (params: {
     productId: string;
     qtyChange: number;
@@ -37,8 +38,27 @@ const inputCls =
 const ExpandableReceiptRow: React.FC<{
   receipt: StockReceiptWithItems;
   products: Product[];
-}> = ({ receipt: sr, products }) => {
+  onVoid: (receiptId: string, reason: string) => Promise<void>;
+}> = ({ receipt: sr, products, onVoid }) => {
   const { expanded, toggle: togglePin } = useDisclosure();
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState('');
+  const [voidBusy, setVoidBusy] = useState(false);
+  const [voidError, setVoidError] = useState<string | null>(null);
+  const cancelled = Boolean(sr.voided_at);
+
+  const confirmCancel = async () => {
+    setVoidBusy(true);
+    setVoidError(null);
+    try {
+      await onVoid(sr.id, reason);
+      setCancelling(false);
+    } catch (err) {
+      setVoidError(err instanceof Error ? err.message : 'Could not cancel this receipt.');
+    } finally {
+      setVoidBusy(false);
+    }
+  };
   return (
     <div className="hover:bg-slate-50/70 transition-colors">
       <button
@@ -54,7 +74,8 @@ const ExpandableReceiptRow: React.FC<{
           />
           <div className="min-w-0">
             <div className="font-semibold text-ink tabular-nums">
-              {sr.receipt_ref}
+              <span className={cancelled ? 'line-through text-ink-3' : ''}>{sr.receipt_ref}</span>
+              {cancelled && <span className="ml-2 text-red-700 font-sans">· Cancelled</span>}
               {sr.pending_sync && (
                 <span className="ml-2 text-amber-700 font-sans">· Pending sync</span>
               )}
@@ -64,7 +85,7 @@ const ExpandableReceiptRow: React.FC<{
             </div>
           </div>
         </div>
-        <div className="text-right tabular-nums font-medium text-ink shrink-0">
+        <div className={`text-right tabular-nums font-medium shrink-0 ${cancelled ? 'text-ink-3 line-through' : 'text-ink'}`}>
           {formatPkr(sr.total_cost_paisa)}
         </div>
       </button>
@@ -86,6 +107,59 @@ const ExpandableReceiptRow: React.FC<{
               );
             })}
             {sr.notes && <div className="text-ink-3 pt-1 border-t border-slate-200/70">Notes: {sr.notes}</div>}
+            {cancelled && (
+              <div className="text-red-700 pt-1 border-t border-slate-200/70">
+                Cancelled{sr.void_reason ? `: ${sr.void_reason}` : ''}. The stock was taken back off.
+              </div>
+            )}
+            {!cancelled && !cancelling && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelling(true);
+                  setVoidError(null);
+                }}
+                className="mt-1 min-h-[40px] px-3 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50 cursor-pointer"
+              >
+                Cancel this receipt
+              </button>
+            )}
+            {!cancelled && cancelling && (
+              <div className="pt-2 border-t border-slate-200/70 space-y-2">
+                <p className="text-ink-2">This takes the received stock back off the shelf.</p>
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Reason, e.g. entered by mistake"
+                  aria-label="Reason for cancelling this stock receipt"
+                  className="w-full min-h-[40px] px-3 text-sm border border-slate-300/80 rounded-xl bg-surface text-ink focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink"
+                />
+                {voidError && (
+                  <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-red-800">
+                    {voidError}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={voidBusy || !reason.trim()}
+                    onClick={() => void confirmCancel()}
+                    className="min-h-[40px] px-3.5 rounded-lg bg-red-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                  >
+                    {voidBusy ? 'Cancelling…' : 'Cancel receipt'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={voidBusy}
+                    onClick={() => setCancelling(false)}
+                    className="min-h-[40px] px-3.5 rounded-lg border border-ink/15 text-ink-2 text-xs font-semibold cursor-pointer"
+                  >
+                    Keep it
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </ExpandableDrawer>
@@ -147,6 +221,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
   products,
   movements,
   stockReceipts,
+  onVoidReceipt,
   initialTab = 'receive',
   initialProductId,
   onClose,
@@ -442,7 +517,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                   </h3>
                   <div className="divide-y divide-slate-100 border border-ink/[0.07] rounded-xl overflow-hidden">
                     {stockReceipts.slice(0, 8).map((sr) => (
-                      <ExpandableReceiptRow key={sr.id} receipt={sr} products={products} />
+                      <ExpandableReceiptRow key={sr.id} receipt={sr} products={products} onVoid={onVoidReceipt} />
                     ))}
                   </div>
                 </div>

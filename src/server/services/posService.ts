@@ -20,6 +20,7 @@ import type {
   VoidRecord,
 } from '../../shared/types.ts';
 import { cleanLabel, productLabel } from '../../shared/productLabel.ts';
+import { receiptVoidBlocker } from '../../shared/stockReceiptVoid.ts';
 import { nextReceiptNumber, receiptDayPrefix } from '../../shared/receiptNumber.ts';
 import { cleanCustomerName, cleanCustomerPhone, isUnpaid } from '../../shared/credit.ts';
 import { computeInventoryOverview } from '../../shared/inventoryStatus.ts';
@@ -921,6 +922,68 @@ export function receiveStock(
   return tx();
 }
 
+export function voidStockReceipt(
+  db: Database.Database,
+  receiptId: string,
+  reason: string,
+  deviceId = 'server'
+): { receipt: StockReceiptWithItems; alreadyVoided: boolean } {
+  const cleanReason = reason.trim();
+  if (!cleanReason) throw new Error('A reason is required to cancel a stock receipt.');
+
+  const tx = db.transaction(() => {
+    const receipt = db.prepare('SELECT * FROM stock_receipts WHERE id = ?').get(receiptId) as StockReceipt | undefined;
+    if (!receipt) throw new Error('Stock receipt not found.');
+    const items = db
+      .prepare('SELECT * FROM stock_receipt_items WHERE stock_receipt_id = ?')
+      .all(receiptId) as StockReceiptItem[];
+    if (receipt.voided_at) return { receipt: { ...receipt, items }, alreadyVoided: true };
+
+    const lines = items.map((item) => {
+      const product = db.prepare('SELECT * FROM products WHERE id = ?').get(item.product_id) as Product | undefined;
+      return {
+        label: product ? productLabel(product) : item.product_id,
+        unit: product?.unit ?? '',
+        received: item.qty,
+        onHand: product?.current_qty ?? 0,
+      };
+    });
+    const blocker = receiptVoidBlocker(lines);
+    if (blocker) throw new Error(blocker);
+
+    const now = new Date().toISOString();
+    const txId = `void-receipt-${receiptId}`;
+    db.prepare('UPDATE stock_receipts SET voided_at = ?, void_reason = ? WHERE id = ?').run(now, cleanReason, receiptId);
+    for (const item of items) {
+      db.prepare('UPDATE products SET current_qty = ROUND(current_qty - ?, 3), version = version + 1, updated_at = ? WHERE id = ?').run(
+        item.qty,
+        now,
+        item.product_id
+      );
+      db.prepare(
+        `INSERT INTO stock_movements (
+          id, tx_id, product_id, qty_change, movement_type, reference_type, reference_id, reason, device_id, created_at
+        ) VALUES (?, ?, ?, ?, 'void_reversal', 'stock_receipt', ?, ?, ?, ?)`
+      ).run(
+        crypto.randomUUID(),
+        `${txId}:${item.id}`,
+        item.product_id,
+        -item.qty,
+        receiptId,
+        `Cancelled stock receipt (${receipt.receipt_ref}): ${cleanReason}`,
+        deviceId,
+        now
+      );
+    }
+    writeAudit(db, 'owner', 'VOID_STOCK_RECEIPT', 'stock_receipts', receiptId, {
+      receipt_ref: receipt.receipt_ref,
+      reason: cleanReason,
+    });
+    return { receipt: { ...receipt, voided_at: now, void_reason: cleanReason, items }, alreadyVoided: false };
+  });
+  return tx();
+}
+
 export interface AdjustStockInput {
   client_tx_id: string;
   product_id: string;
@@ -1127,6 +1190,9 @@ export function processSyncBatch(
           client_tx_id: op.client_tx_id,
           device_id: op.device_id,
         });
+      } else if (op.operation_type === 'VOID_STOCK_RECEIPT') {
+        const p = op.payload as { receipt_id: string; reason: string };
+        voidStockReceipt(db, p.receipt_id, p.reason, op.device_id);
       } else if (op.operation_type === 'ADJUST_STOCK') {
         adjustStock(db, {
           ...(op.payload as unknown as AdjustStockInput),

@@ -38,6 +38,7 @@ import {
   listStockReceipts,
   processSyncBatch,
   receiveStock,
+  voidStockReceipt,
   settleBill,
   updateSettings,
   upsertCategory,
@@ -483,6 +484,17 @@ export default {
           return json(result, result.duplicate ? 200 : 201);
         } catch (err) {
           return json({ error: friendlyError(err, 'Failed to receive stock') }, 400);
+        }
+      }
+
+      const voidReceiptMatch = pathname.match(/^\/api\/stock\/receipts\/([^/]+)\/void$/);
+      if (voidReceiptMatch && method === 'POST') {
+        try {
+          const { reason, device_id } = await readJson<{ reason?: string; device_id?: string }>(request);
+          const result = await voidStockReceipt(env.DB, decodeURIComponent(voidReceiptMatch[1]), reason || '', device_id || 'server');
+          return json(result);
+        } catch (err) {
+          return json({ error: friendlyError(err, 'Failed to cancel stock receipt') }, 400);
         }
       }
 

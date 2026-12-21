@@ -13,6 +13,7 @@ import type {
   SyncConflict,
   SyncQueueItem,
 } from '../shared/types.ts';
+import { receiptVoidBlocker } from '../shared/stockReceiptVoid.ts';
 import { productLabel } from '../shared/productLabel.ts';
 import { nextReceiptNumber } from '../shared/receiptNumber.ts';
 import { cleanCustomerName, cleanCustomerPhone } from '../shared/credit.ts';
@@ -855,6 +856,87 @@ export async function localReceiveStockAtomic(params: {
 
   await txDone(tx);
   return receipt;
+}
+
+export async function localVoidStockReceiptAtomic(receiptId: string, reason: string): Promise<StockReceiptWithItems> {
+  const cleanReason = reason.trim();
+  if (!cleanReason) throw new Error('A reason is required to cancel a stock receipt.');
+
+  const db = await openLocalDb();
+  const deviceId = await getDeviceId();
+  const now = new Date().toISOString();
+  const tx = db.transaction(['products', 'stock_receipts', 'stock_movements', 'sync_queue'], 'readwrite');
+  const prodStore = tx.objectStore('products');
+  const recStore = tx.objectStore('stock_receipts');
+
+  const receipt = (await reqToPromise(recStore.get(receiptId))) as StockReceiptWithItems | undefined;
+  if (!receipt) throw new Error('Stock receipt not found.');
+  if (receipt.voided_at) return receipt;
+
+  const products = new Map<string, Product>();
+  const lines = [];
+  for (const item of receipt.items) {
+    const prod = (await reqToPromise(prodStore.get(item.product_id))) as Product | undefined;
+    if (prod) products.set(prod.id, prod);
+    lines.push({
+      label: prod ? productLabel(prod) : item.product_name || item.product_id,
+      unit: prod?.unit ?? item.unit ?? '',
+      received: item.qty,
+      onHand: prod?.current_qty ?? 0,
+    });
+  }
+  const blocker = receiptVoidBlocker(lines);
+  if (blocker) {
+    tx.abort();
+    throw new Error(blocker);
+  }
+
+  const txId = `void-receipt-${receiptId}`;
+  for (const item of receipt.items) {
+    const prod = products.get(item.product_id);
+    if (prod) {
+      const updated = {
+        ...prod,
+        current_qty: Math.round((prod.current_qty - item.qty) * 1000) / 1000,
+        version: prod.version + 1,
+        updated_at: now,
+      };
+      prodStore.put(updated);
+      products.set(prod.id, updated);
+    }
+    tx.objectStore('stock_movements').put({
+      id: crypto.randomUUID(),
+      tx_id: `${txId}:${item.id}`,
+      product_id: item.product_id,
+      qty_change: -item.qty,
+      movement_type: 'void_reversal',
+      reference_type: 'stock_receipt',
+      reference_id: receiptId,
+      reason: `Cancelled stock receipt (${receipt.receipt_ref}): ${cleanReason}`,
+      device_id: deviceId,
+      created_at: now,
+      product_name: item.product_name,
+      unit: item.unit,
+    } satisfies StockMovement);
+  }
+
+  const updatedReceipt: StockReceiptWithItems = { ...receipt, voided_at: now, void_reason: cleanReason };
+  recStore.put(updatedReceipt);
+
+  const clientTxId = crypto.randomUUID();
+  tx.objectStore('sync_queue').put({
+    id: clientTxId,
+    client_tx_id: clientTxId,
+    device_id: deviceId,
+    operation_type: 'VOID_STOCK_RECEIPT',
+    payload: { receipt_id: receiptId, reason: cleanReason },
+    created_at: now,
+    attempts: 0,
+    last_error: null,
+  } satisfies SyncQueueItem);
+
+  await txDone(tx);
+  return updatedReceipt;
 }
 
 export async function localAdjustStockAtomic(params: {

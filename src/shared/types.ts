@@ -124,6 +124,9 @@ export interface StockReceipt {
   notes: string;
   total_cost_paisa: number;
   created_at: string;
+  /** Set when the receipt was cancelled; the stock it added has been taken back off. */
+  voided_at?: string | null;
+  void_reason?: string;
 }
 
 export interface StockReceiptItem {
@@ -165,6 +168,7 @@ export type SyncOperationType =
   | 'PAY_BILL'
   | 'EDIT_BILL'
   | 'RECEIVE_STOCK'
+  | 'VOID_STOCK_RECEIPT'
   | 'ADJUST_STOCK'
   | 'UPDATE_SETTINGS';
 

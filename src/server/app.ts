@@ -45,6 +45,7 @@ import {
   upsertCategory,
   upsertProduct,
   voidBill,
+  voidStockReceipt,
   settleBill,
 } from './services/posService.ts';
 import { getR2Config, saveProductImage } from './services/r2Service.ts';
@@ -355,6 +356,15 @@ export function createApiApp(db: Database.Database) {
       res.status(result.duplicate ? 200 : 201).json(result);
     } catch (err) {
       res.status(400).json({ error: friendlyError(err, 'Failed to receive stock') });
+    }
+  });
+
+  app.post('/api/stock/receipts/:id/void', authMiddleware, (req, res) => {
+    try {
+      const { reason, device_id } = req.body || {};
+      res.json(voidStockReceipt(db, String(req.params.id), reason || '', device_id || 'server'));
+    } catch (err) {
+      res.status(400).json({ error: friendlyError(err, 'Failed to cancel stock receipt') });
     }
   });
 

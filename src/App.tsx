@@ -24,6 +24,7 @@ import {
   localUpsertCategory,
   localUpsertProduct,
   localVoidBillAtomic,
+  localVoidStockReceiptAtomic,
   localPayBillAtomic,
   localEditBillAtomic,
   resolveConflictRecord,
@@ -461,6 +462,12 @@ export default function App() {
     triggerSync();
   };
 
+  const handleVoidReceipt = async (receiptId: string, reason: string) => {
+    await localVoidStockReceiptAtomic(receiptId, reason);
+    await refreshFromIndexedDb();
+    triggerSync();
+  };
+
   const handleAdjustStock = async (params: {
     productId: string;
     qtyChange: number;
@@ -685,6 +692,7 @@ export default function App() {
           initialProductId={stockModal.productId}
           onClose={() => setStockModal({ open: false, tab: 'receive' })}
           onReceiveStock={handleReceiveStock}
+          onVoidReceipt={handleVoidReceipt}
           onAdjustStock={handleAdjustStock}
         />
       )}
