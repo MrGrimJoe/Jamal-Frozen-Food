@@ -91,7 +91,7 @@ export const PushAlertsSection: React.FC<Props> = ({ authToken, isOnline }) => {
         ) : (
           <>
             <p className="text-xs text-ink-3">
-              A short alert for every sale, and one summary at 9 PM listing what is out of stock and running low.
+              A short alert for every sale, and one summary at 10:30 PM listing what is out of stock and running low.
             </p>
             <Row
               label="Alerts on this phone"
@@ -102,7 +102,7 @@ export const PushAlertsSection: React.FC<Props> = ({ authToken, isOnline }) => {
             {state?.subscribed && state.prefs && (
               <div className="pl-8 border-l border-ink/10 ml-2.5">
                 <Row label="Every sale" checked={state.prefs.sale_alerts} disabled={busy} onChange={(v) => setPref({ sale_alerts: v })} />
-                <Row label="9 PM stock summary" checked={state.prefs.daily_summary} disabled={busy} onChange={(v) => setPref({ daily_summary: v })} />
+                <Row label="10:30 PM stock summary" checked={state.prefs.daily_summary} disabled={busy} onChange={(v) => setPref({ daily_summary: v })} />
                 <Row
                   label="Also alert for sales made on this phone"
                   checked={state.prefs.own_sales}

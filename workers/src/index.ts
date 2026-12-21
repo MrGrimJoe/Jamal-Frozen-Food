@@ -56,8 +56,8 @@ import {
 } from './notifications.ts';
 import { json, type Env } from './types.ts';
 
-/** The nightly backup runs at 02:00 UTC; the end-of-day stock alert at 16:00 UTC (9 pm in Pakistan). */
-const DAILY_SUMMARY_CRON = '0 16 * * *';
+/** The nightly backup runs at 02:00 UTC; the end-of-day stock alert at 17:30 UTC (10:30 pm in Pakistan). */
+const DAILY_SUMMARY_CRON = '30 17 * * *';
 
 type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
 
