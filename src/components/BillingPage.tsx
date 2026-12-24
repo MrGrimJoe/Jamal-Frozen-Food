@@ -1,5 +1,5 @@
 import { owedPaisa, paymentHistory, type BillEdit } from '../shared/billMoney.ts';
-import { EditBillModal } from './EditBillModal.tsx';
+import { EditBillPage } from './EditBillPage.tsx';
 import { QtyInput } from './QtyInput.tsx';
 import React, { useMemo, useState } from 'react';
 import {
@@ -579,6 +579,17 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   };
 
   // Completed Bill Screen
+  if (editTarget) {
+    return (
+      <EditBillPage
+        bill={editTarget}
+        products={products}
+        onClose={() => setEditTarget(null)}
+        onSave={(edit) => onEditBill(editTarget.id, edit)}
+      />
+    );
+  }
+
   if (completedBill) {
     return (
       <div className="flex-1 p-4 sm:p-6 pb-24 md:pb-8 max-w-2xl mx-auto w-full space-y-4">
@@ -1098,7 +1109,10 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 {filteredHistory.map((b) => (
                   <ExpandableBillHistoryRow
                     onPay={(amount, method) => onPayBill(b.id, amount, method)}
-                  onRequestEdit={() => setEditTarget(b)}
+                  onRequestEdit={() => {
+                    setSelectedHistoryBill(null);
+                    setEditTarget(b);
+                  }}
                     key={b.id}
                     bill={b}
                     onOpenReceipt={() => {
@@ -1185,14 +1199,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
           )}
 
           {/* Void Confirmation Modal */}
-          {editTarget && (
-        <EditBillModal
-          bill={editTarget}
-          products={products}
-          onClose={() => setEditTarget(null)}
-          onSave={(edit) => onEditBill(editTarget.id, edit)}
-        />
-      )}
 
       {voidTarget && (
             <ModalFrame onClose={() => setVoidTarget(null)} label="Void bill" className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
