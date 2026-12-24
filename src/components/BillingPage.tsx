@@ -93,7 +93,7 @@ const ExpandableCartRow: React.FC<{
         <button
           type="button"
           onClick={togglePin}
-          className="min-w-0 flex-1 text-left cursor-pointer group"
+          className="min-w-[9rem] flex-1 sm:min-w-0 text-left cursor-pointer group"
           title="Show item details"
         >
           <div className="flex items-center gap-1.5">
@@ -112,9 +112,9 @@ const ExpandableCartRow: React.FC<{
         </button>
 
         {item.unit === 'kg' && (
-          <div className="flex gap-1 shrink-0">
+          <div className="flex gap-1.5 shrink-0 order-last w-full sm:order-none sm:w-auto">
             {[0.25, 0.5, 1].map((kg) => (
-              <button key={kg} type="button" onClick={() => onUpdateQty(kg)} className="min-h-[32px] px-2 rounded-lg border border-ink/[0.15] bg-surface text-xs font-medium text-ink-2 cursor-pointer">
+              <button key={kg} type="button" onClick={() => onUpdateQty(kg)} className="min-h-[40px] sm:min-h-[32px] flex-1 sm:flex-none px-3 sm:px-2 rounded-lg border border-ink/[0.15] bg-surface text-xs font-medium text-ink-2 cursor-pointer">
                 {kg} kg
               </button>
             ))}
