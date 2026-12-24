@@ -29,6 +29,13 @@ export const EditBillPage: React.FC<{
   const [discount, setDiscount] = useState(String(bill.discount_value || ''));
   const [name, setName] = useState(bill.customer_name ?? '');
   const [phone, setPhone] = useState(bill.customer_phone ?? '');
+  const toLocalInput = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const [soldAt, setSoldAt] = useState(() => toLocalInput(bill.created_at));
+  const maxSoldAt = toLocalInput(new Date().toISOString());
   const [search, setSearch] = useState('');
   const [editId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
@@ -56,6 +63,8 @@ export const EditBillPage: React.FC<{
     discount_value: Number(discount) || 0,
     customer_name: name,
     customer_phone: phone,
+    // Only send a date when it was changed, so an ordinary edit never moves the bill.
+    ...(soldAt && soldAt !== toLocalInput(bill.created_at) ? { created_at: new Date(soldAt).toISOString() } : {}),
     edited_at: new Date().toISOString(),
   };
   let preview: ReturnType<typeof applyEdit> | null = null;
@@ -179,6 +188,16 @@ export const EditBillPage: React.FC<{
               <input value={discount} inputMode="decimal" onChange={(e) => setDiscount(e.target.value)} aria-label="Discount" placeholder="Amount" className={field} />
             )}
           </div>
+          <label className="block text-xs font-medium text-ink-3">
+            Date and time of sale
+            <input
+              type="datetime-local"
+              value={soldAt}
+              max={maxSoldAt}
+              onChange={(e) => setSoldAt(e.target.value)}
+              className={`${field} w-full mt-1`}
+            />
+          </label>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" className={`${field} w-full`} />
           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" className={`${field} w-full`} />
           {preview && (

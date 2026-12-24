@@ -13,6 +13,8 @@ export interface BillEdit {
   discount_value: number;
   customer_name?: string;
   customer_phone?: string;
+  /** New sale date and time (ISO). Leave out to keep the bill's date. */
+  created_at?: string;
   edited_at: string;
 }
 
@@ -88,6 +90,14 @@ export function applyEdit(bill: BillWithItems, edit: BillEdit, products: Map<str
   const total = subtotal - discount;
   const name = cleanCustomerName(edit.customer_name);
 
+  let createdAt = bill.created_at;
+  if (edit.created_at && edit.created_at !== bill.created_at) {
+    const when = new Date(edit.created_at).getTime();
+    if (!Number.isFinite(when)) throw new Error('Enter a valid date for this bill.');
+    if (when > new Date(edit.edited_at).getTime() + 60_000) throw new Error('A bill cannot be dated in the future.');
+    createdAt = new Date(when).toISOString();
+  }
+
   const received = receivedPaisa(bill);
   let history = paymentHistory(bill);
   const unpaid = received < total;
@@ -116,7 +126,9 @@ export function applyEdit(bill: BillWithItems, edit: BillEdit, products: Map<str
     customer_phone: cleanCustomerPhone(edit.customer_phone) || null,
     payment_status: unpaid ? 'unpaid' : 'paid',
     paid_paisa: unpaid ? received : total,
-    paid_at: unpaid ? null : (bill.paid_at ?? edit.edited_at),
+    // A bill paid at the counter moves its payment time along with its sale date.
+    paid_at: unpaid ? null : bill.paid_at && bill.paid_at !== bill.created_at ? bill.paid_at : createdAt,
+    created_at: createdAt,
     payments_json: JSON.stringify(history),
     revision: (bill.revision ?? 0) + 1,
     last_edit_id: edit.edit_id,

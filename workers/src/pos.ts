@@ -742,7 +742,7 @@ export async function editBill(
     db
       .prepare(
         `UPDATE bills SET subtotal_paisa = ?, discount_type = ?, discount_value = ?, discount_paisa = ?, total_paisa = ?,
-          customer_name = ?, customer_phone = ?, revision = ?, last_edit_id = ? WHERE id = ?`
+          customer_name = ?, customer_phone = ?, revision = ?, last_edit_id = ?, created_at = ? WHERE id = ?`
       )
       .bind(
         bill.subtotal_paisa,
@@ -754,6 +754,7 @@ export async function editBill(
         bill.customer_phone,
         bill.revision,
         edit.edit_id,
+        bill.created_at,
         billId
       ),
     saveMoneyStmt(db, bill),
