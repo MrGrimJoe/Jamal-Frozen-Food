@@ -1,17 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import type { BillWithItems, Product, StockMovement, StockReceiptWithItems } from '../shared/types';
+import { EMPTY_LEDGER, mergeLedgers, normalizeLedger, type Entry, type Ledger, type Side } from '../shared/chachooLedger';
 import { formatDateTime, formatPkr, formatQty, pkrToPaisa } from '../lib/currency';
-
-/** 'his' = chachoo owes me, 'mine' = I owe chachoo. */
-type Side = 'his' | 'mine';
-interface Entry { id: string; side: Side; date: string; label: string; paisa: number }
-interface Settlement { id: string; date: string; entries: Entry[] }
-interface Ledger { seen: Record<string, Entry>; settledIds: string[]; history: Settlement[] }
 
 const KEY = 'jff:chachoo';
 /** Records made before this stay out of the Chachoo tab. */
 const SINCE = '2026-12-25T19:20:22.000Z';
-const EMPTY: Ledger = { seen: {}, settledIds: [], history: [] };
 const isChachoo = (s?: string | null) => /chachoo/i.test(s ?? '');
 const net = (list: Entry[]) => list.reduce((n, e) => n + (e.side === 'his' ? e.paisa : -e.paisa), 0);
 const verdict = (n: number) =>
@@ -19,7 +13,11 @@ const verdict = (n: number) =>
 
 function load(): Ledger {
   const raw = localStorage.getItem(KEY);
-  return raw ? { ...EMPTY, ...JSON.parse(raw) } : EMPTY;
+  try {
+    return raw ? normalizeLedger(JSON.parse(raw)) : EMPTY_LEDGER;
+  } catch {
+    return EMPTY_LEDGER;
+  }
 }
 
 /** Runs in App so a removal's price is saved as soon as it happens. */
@@ -27,9 +25,46 @@ export function useChachooLedger(
   products: Product[],
   movements: StockMovement[],
   receipts: StockReceiptWithItems[],
-  bills: BillWithItems[]
+  bills: BillWithItems[],
+  authToken: string | null = null,
+  isOnline = true
 ) {
   const [ledger, setLedger] = useState<Ledger>(load);
+  const [pulled, setPulled] = useState(false);
+
+  // Keep a copy on the server (so it is shared between phones and backed up): pull and merge once, then push changes.
+  useEffect(() => {
+    setPulled(false);
+    if (!authToken || !isOnline) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/chachoo', { headers: { Authorization: `Bearer ${authToken}` } });
+        if (!res.ok) return;
+        const { ledger: remote } = (await res.json()) as { ledger: unknown };
+        if (cancelled) return;
+        if (remote) setLedger((local) => mergeLedgers(local, normalizeLedger(remote)));
+        setPulled(true);
+      } catch {
+        // Offline or server without this feature: the phone's own copy keeps working.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken, isOnline]);
+
+  useEffect(() => {
+    if (!authToken || !isOnline || !pulled) return;
+    const timer = setTimeout(() => {
+      void fetch('/api/chachoo', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ ledger }),
+      }).catch(() => undefined);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [ledger, authToken, isOnline, pulled]);
 
   useEffect(() => {
     setLedger((prev) => {
@@ -110,7 +145,7 @@ export default function ChachooPage({ state }: { state: ReturnType<typeof useCha
     setLedger((l) => {
       const seen = { ...l.seen };
       delete seen[id];
-      return { ...l, seen };
+      return { ...l, seen, removed: [...l.removed, id] };
     });
 
   const settle = () => {

@@ -86,7 +86,7 @@ export default function App() {
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
 
   // Active Billing Cart persisted in IndexedDB
-  const chachoo = useChachooLedger(products, stockMovements, stockReceipts, bills);
+  const chachoo = useChachooLedger(products, stockMovements, stockReceipts, bills, authToken, isOnline);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [discountType, setDiscountType] = useState<DiscountType>('none');
   const [discountValue, setDiscountValue] = useState<number>(0);

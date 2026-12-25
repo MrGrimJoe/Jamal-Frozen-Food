@@ -31,6 +31,8 @@ export interface BackupPayload {
     void_records: unknown[];
     synchronization_records: unknown[];
     audit_logs: unknown[];
+    /** Added later; backups made before it simply do not have it. */
+    chachoo_ledger?: unknown[];
   };
 }
 
@@ -52,6 +54,7 @@ export async function buildBackupPayload(db: D1Database): Promise<BackupPayload>
     void_records,
     synchronization_records,
     audit_logs,
+    chachoo_ledger,
   ] = await Promise.all([
     db.prepare('SELECT * FROM business_settings').all(),
     db.prepare('SELECT * FROM categories').all(),
@@ -64,6 +67,7 @@ export async function buildBackupPayload(db: D1Database): Promise<BackupPayload>
     db.prepare('SELECT * FROM void_records').all(),
     db.prepare('SELECT * FROM synchronization_records').all(),
     db.prepare('SELECT * FROM audit_logs').all(),
+    db.prepare('SELECT * FROM chachoo_ledger').all().catch(() => ({ results: [] })),
   ]);
 
   return {
@@ -81,6 +85,7 @@ export async function buildBackupPayload(db: D1Database): Promise<BackupPayload>
       void_records: void_records.results || [],
       synchronization_records: synchronization_records.results || [],
       audit_logs: audit_logs.results || [],
+      chachoo_ledger: chachoo_ledger.results || [],
     },
   };
 }
@@ -221,6 +226,12 @@ export async function restoreBackupPayload(
     'synchronization_records',
     (payload.tables.synchronization_records || []) as Record<string, unknown>[]
   );
+
+  // Only touch the Chachoo ledger when the backup carries one (older backups do not).
+  if (payload.tables.chachoo_ledger?.length) {
+    stmts.push(db.prepare('DELETE FROM chachoo_ledger'));
+    counts.chachoo_ledger = queueInserts('chachoo_ledger', payload.tables.chachoo_ledger as Record<string, unknown>[]);
+  }
 
   stmts.push(
     db

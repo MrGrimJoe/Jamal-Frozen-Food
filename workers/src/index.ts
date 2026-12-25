@@ -378,6 +378,31 @@ export default {
         }
       }
 
+      if (pathname === '/api/chachoo' && method === 'GET') {
+        const row = await env.DB.prepare('SELECT data_json, updated_at FROM chachoo_ledger WHERE id = 1').first<{
+          data_json: string;
+          updated_at: string;
+        }>();
+        return json({ ledger: row ? JSON.parse(row.data_json) : null, updated_at: row?.updated_at ?? null });
+      }
+
+      if (pathname === '/api/chachoo' && method === 'PUT') {
+        try {
+          const { ledger } = await readJson<{ ledger?: unknown }>(request);
+          if (!ledger || typeof ledger !== 'object') return json({ error: 'Missing ledger' }, 400);
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `INSERT INTO chachoo_ledger (id, data_json, updated_at) VALUES (1, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at`
+          )
+            .bind(JSON.stringify(ledger), now)
+            .run();
+          return json({ saved: true, updated_at: now });
+        } catch (err) {
+          return json({ error: err instanceof Error ? err.message : 'Could not save' }, 400);
+        }
+      }
+
       if (pathname === '/api/push/status' && method === 'GET') {
         return json(await getPushStatus(env.DB, url.searchParams.get('endpoint'), url.origin));
       }
