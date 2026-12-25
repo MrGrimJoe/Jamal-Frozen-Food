@@ -6,7 +6,6 @@ import {
   Lock,
   Package,
   PanelLeftClose,
-  PanelLeftOpen,
   Receipt,
   RefreshCw,
   Settings,
@@ -118,11 +117,27 @@ export const AppNavigation: React.FC<SidebarProps> = ({
         }`}
       >
         <div className="h-14 px-3 flex items-center shrink-0">
-          <span className="w-10 h-10 flex items-center justify-center shrink-0">
-            <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center shadow-xs">
-              <img src="/icon.svg" alt="Jamal Frozen Food" className="w-4 h-4" />
+          {/* Collapsed, the logo is the button that opens the sidebar; open, it is just the logo. */}
+          {collapsed ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              aria-expanded={false}
+              title="Expand sidebar"
+              className="w-10 h-10 flex items-center justify-center shrink-0 rounded-xl hover:bg-ink/[0.06] active:scale-[0.96] cursor-pointer transition-[background-color,transform]"
+            >
+              <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center shadow-xs">
+                <img src="/icon.svg" alt="" className="w-4 h-4" />
+              </span>
+            </button>
+          ) : (
+            <span className="w-10 h-10 flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center shadow-xs">
+                <img src="/icon.svg" alt="Jamal Frozen Food" className="w-4 h-4" />
+              </span>
             </span>
-          </span>
+          )}
           <span className={`ml-0.5 flex-1 min-w-0 font-display font-bold text-[14px] text-ink truncate ${labelFade}`}>
             Jamal Frozen Food
           </span>
@@ -138,27 +153,6 @@ export const AppNavigation: React.FC<SidebarProps> = ({
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
-        </div>
-
-        {/* The expand button lives in its own row that opens and closes with the rail. */}
-        <div
-          inert={!collapsed}
-          className={`grid shrink-0 transition-[grid-template-rows,opacity] duration-200 ${
-            collapsed ? 'grid-rows-[1fr] opacity-100 delay-100' : 'grid-rows-[0fr] opacity-0'
-          }`}
-        >
-          <div className="overflow-hidden px-3">
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-label="Expand sidebar"
-              aria-expanded={!collapsed}
-              title="Expand sidebar"
-              className="w-10 h-9 mb-1 flex items-center justify-center rounded-xl text-ink-3 hover:bg-ink/[0.06] hover:text-ink cursor-pointer transition-colors"
-            >
-              <PanelLeftOpen className="w-4 h-4" />
-            </button>
-          </div>
         </div>
 
         <nav aria-label="Primary" className="flex-1 px-3 py-2 space-y-1">
