@@ -1,3 +1,4 @@
+import { customerDisplayName } from '../shared/credit.ts';
 import { owedPaisa } from '../shared/billMoney.ts';
 import ExcelJS from 'exceljs';
 import type {
@@ -149,7 +150,7 @@ export async function generateFullHistoryWorkbook(data: ExportHistoryDataset): P
       paymentStatus: bill.status === 'voided' ? 'VOIDED' : bill.payment_status === 'unpaid' ? 'UNPAID' : 'PAID',
       // While a credit bill is unpaid there is no payment method yet.
       paymentMethod: bill.payment_status === 'unpaid' ? '' : paymentLabel(bill.payment_method).toUpperCase(),
-      customer: bill.customer_name ?? '',
+      customer: customerDisplayName(bill.customer_name),
       customerPhone: bill.customer_phone ?? '',
       paidAt: bill.paid_at && bill.customer_name ? new Date(bill.paid_at) : '',
       subtotal: paisaToPkr(bill.subtotal_paisa),

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { BillWithItems, Product, StockMovement, StockReceiptWithItems } from '../shared/types';
+import { customerDisplayName, hasChachooTag } from '../shared/credit';
 import { EMPTY_LEDGER, mergeLedgers, normalizeLedger, type Entry, type Ledger, type Side } from '../shared/chachooLedger';
 import { formatDateTime, formatPkr, formatQty, pkrToPaisa } from '../lib/currency';
 
@@ -100,11 +101,12 @@ export function useChachooLedger(
           })
         );
       }
+      // A bill counts here only when its customer name carries the tag, e.g. "Pizza Hub /chachoo". It counts at the full selling price.
       for (const b of bills) {
-        put(isChachoo(b.customer_name) && b.payment_status === 'unpaid' && b.status !== 'voided', {
+        put(hasChachooTag(b.customer_name) && b.status !== 'voided', {
           id: `b:${b.client_tx_id}`, side: 'his', date: b.created_at,
-          label: `Bill ${b.receipt_number}`,
-          paisa: b.total_paisa - (b.paid_paisa ?? 0),
+          label: `Bill ${b.receipt_number} · ${customerDisplayName(b.customer_name) || 'Sale'}`,
+          paisa: b.total_paisa,
         });
       }
       return { ...prev, seen };

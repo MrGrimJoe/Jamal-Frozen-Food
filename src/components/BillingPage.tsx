@@ -50,6 +50,7 @@ import {
   CUSTOMER_NAME_MAX,
   CUSTOMER_PHONE_MAX,
   balancesByCustomer,
+  customerDisplayName,
   isUnpaid,
   outstandingPaisa,
   type CreditDraft,
@@ -252,7 +253,7 @@ const ExpandableBillHistoryRow: React.FC<{
 
         <div className="hidden md:block md:col-span-2 text-xs text-ink-2">
           {bill.items.length} line{bill.items.length === 1 ? '' : 's'} ·{' '}
-          {bill.customer_name ? bill.customer_name : paymentLabel(bill.payment_method)}
+          {bill.customer_name ? customerDisplayName(bill.customer_name) : paymentLabel(bill.payment_method)}
         </div>
 
         <div className="col-span-3 sm:col-span-2 text-xs">
@@ -315,7 +316,7 @@ const ExpandableBillHistoryRow: React.FC<{
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 space-y-2">
                 <div className="text-amber-900">
                   <span className="font-semibold">{formatPkr(owedPaisa(bill))}</span> remaining, owed by{' '}
-                  <span className="font-semibold">{bill.customer_name || 'customer'}</span>
+                  <span className="font-semibold">{customerDisplayName(bill.customer_name) || 'customer'}</span>
                   {bill.customer_phone ? ` · ${bill.customer_phone}` : ''}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -366,7 +367,7 @@ const ExpandableBillHistoryRow: React.FC<{
 
             {wasCredit && bill.status === 'completed' && (
               <div className="text-ink-3">
-                Sold on credit to <span className="font-medium text-ink">{bill.customer_name}</span>
+                Sold on credit to <span className="font-medium text-ink">{customerDisplayName(bill.customer_name)}</span>
                 {bill.paid_at ? `. Paid by ${paymentLabel(bill.payment_method).toLowerCase()} on ${formatDateTime(bill.paid_at)}.` : '.'}
               </div>
             )}
@@ -604,7 +605,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               </h2>
               <p className="text-xs text-ink-3 mt-0.5">
                 {isUnpaid(completedBill)
-                  ? `${formatPkr(owedPaisa(completedBill))} owed by ${completedBill.customer_name}. Stock updated`
+                  ? `${formatPkr(owedPaisa(completedBill))} owed by ${customerDisplayName(completedBill.customer_name)}. Stock updated`
                   : 'Sale saved and stock updated'}
                 {completedBill.pending_sync ? ' · Will sync to the server when online' : ''}
               </p>

@@ -3,7 +3,7 @@ import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from '../lib/currency.ts';
 import { billPaymentLabel } from '../shared/paymentLabel.ts';
 import { owedPaisa } from '../shared/billMoney.ts';
-import { isUnpaid } from '../shared/credit.ts';
+import { customerDisplayName, isUnpaid } from '../shared/credit.ts';
 
 interface ReceiptViewProps {
   bill: BillWithItems;
@@ -46,7 +46,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
         {bill.customer_name && (
           <div className="flex justify-between gap-2">
             <span className="text-ink-3">Customer:</span>
-            <span className="font-semibold">{bill.customer_name}</span>
+            <span className="font-semibold">{customerDisplayName(bill.customer_name)}</span>
           </div>
         )}
         {bill.status === 'voided' && (

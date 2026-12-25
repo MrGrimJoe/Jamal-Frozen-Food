@@ -2,7 +2,7 @@ import type { BillWithItems, BusinessSettings } from '../shared/types.ts';
 import { formatAmount, formatDateTime, formatPkr, formatQty } from './currency.ts';
 import { billPaymentLabel } from '../shared/paymentLabel.ts';
 import { owedPaisa } from '../shared/billMoney.ts';
-import { isUnpaid } from '../shared/credit.ts';
+import { customerDisplayName, isUnpaid } from '../shared/credit.ts';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -112,7 +112,7 @@ export function buildPrintableReceiptHtml(
     <div class="meta-row"><span>Receipt #:</span><span class="bold">${escapeHtml(bill.receipt_number)}</span></div>
     <div class="meta-row"><span>Date:</span><span>${escapeHtml(formatDateTime(bill.created_at))}</span></div>
     <div class="meta-row"><span>Payment:</span><span>${escapeHtml(isUnpaid(bill) ? 'Unpaid (on credit)' : billPaymentLabel(bill))}</span></div>
-    ${bill.customer_name ? `<div class="meta-row"><span>Customer:</span><span>${escapeHtml(bill.customer_name)}</span></div>` : ''}
+    ${bill.customer_name ? `<div class="meta-row"><span>Customer:</span><span>${escapeHtml(customerDisplayName(bill.customer_name))}</span></div>` : ''}
     ${voidBanner}
   </div>
   <table>
@@ -150,7 +150,7 @@ export function buildPlainReceiptText(
     `Receipt: ${bill.receipt_number}`,
     `Date:    ${formatDateTime(bill.created_at)}`,
     `Payment: ${isUnpaid(bill) ? 'Unpaid (on credit)' : billPaymentLabel(bill)}`,
-    ...(bill.customer_name ? [`Customer: ${bill.customer_name}`] : []),
+    ...(bill.customer_name ? [`Customer: ${customerDisplayName(bill.customer_name)}`] : []),
     ...(bill.status === 'voided' ? ['*** VOIDED RECEIPT ***'] : []),
     '--------------------------------',
   ];

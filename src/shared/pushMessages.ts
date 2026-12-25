@@ -1,4 +1,5 @@
 import type { Bill, BillItem } from './types.ts';
+import { customerDisplayName } from './credit.ts';
 import { billPaymentLabel } from './paymentLabel.ts';
 
 export interface PushMessage {
@@ -35,7 +36,7 @@ function names(items: string[], max: number): string {
 export function buildSaleMessage(bill: Pick<Bill, 'id' | 'receipt_number' | 'total_paisa' | 'payment_method' | 'payment_status' | 'customer_name'>, items: Pick<BillItem, 'product_name_snapshot' | 'qty'>[]): PushMessage {
   const credit = bill.payment_status === 'unpaid';
   const lines = items.map((i) => `${i.product_name_snapshot}${i.qty !== 1 ? ` ×${qtyText(i.qty)}` : ''}`);
-  const who = credit && bill.customer_name ? ` · ${bill.customer_name}` : '';
+  const who = credit && bill.customer_name ? ` · ${customerDisplayName(bill.customer_name)}` : '';
   return {
     title: `${credit ? 'Credit sale' : 'Sale'} · ${money(bill.total_paisa)}`,
     body: `${names(lines, 2)}\n${billPaymentLabel(bill as Bill)}${who} · ${bill.receipt_number}`,

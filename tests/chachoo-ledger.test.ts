@@ -33,3 +33,24 @@ describe('chachoo ledger merge', () => {
     expect(normalizeLedger(null)).toEqual(EMPTY_LEDGER);
   });
 });
+
+import { balancesByCustomer, customerDisplayName, hasChachooTag } from '../src/shared/credit.ts';
+
+describe('the /chachoo tag on a customer name', () => {
+  it('is detected but never shown', () => {
+    expect(hasChachooTag('Pizza Hub /chachoo')).toBe(true);
+    expect(hasChachooTag('Pizza Hub /Chachoo ')).toBe(true);
+    expect(hasChachooTag('Chachoo')).toBe(false);
+    expect(customerDisplayName('Pizza Hub /chachoo')).toBe('Pizza Hub');
+    expect(customerDisplayName('/chachoo Pizza Hub')).toBe('Pizza Hub');
+    expect(customerDisplayName('Pizza Hub')).toBe('Pizza Hub');
+  });
+
+  it('keeps one customer balance whether or not the tag was typed', () => {
+    const bill = (id: string, name: string) =>
+      ({ id, status: 'completed', payment_status: 'unpaid', customer_name: name, total_paisa: 1000, paid_paisa: 0 }) as never;
+    const rows = balancesByCustomer([bill('1', 'Pizza Hub /chachoo'), bill('2', 'pizza hub')]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].name).toBe('Pizza Hub');
+  });
+});
