@@ -11,12 +11,13 @@ import {
   RefreshCw,
   Settings,
   WifiOff,
+  Users,
 } from 'lucide-react';
 import type { SyncStatus } from '../lib/syncEngine.ts';
 import { formatPkr } from '../lib/currency.ts';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 
-export type AppSection = 'items' | 'billing' | 'analytics' | 'settings';
+export type AppSection = 'items' | 'billing' | 'analytics' | 'chachoo' | 'settings';
 
 interface SidebarProps {
   activeSection: AppSection;
@@ -102,6 +103,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
       badge: cartCount > 0 ? cartCount : undefined,
     },
     { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-[18px] h-[18px]" /> },
+    { id: 'chachoo', label: 'Chachoo', icon: <Users className="w-[18px] h-[18px]" /> },
   ];
 
   const rowBase =
@@ -294,12 +296,13 @@ export const AppNavigation: React.FC<SidebarProps> = ({
       {/* Mobile bottom tab bar */}
       <nav
         aria-label="Primary navigation"
-        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-ink/[0.08] grid grid-cols-4 h-16 pb-safe"
+        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-ink/[0.08] grid grid-cols-5 h-16 pb-safe"
       >
         {[
           { id: 'items' as const, label: 'Items', icon: Package },
           { id: 'billing' as const, label: 'Billing', icon: Receipt, count: cartCount },
           { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
+          { id: 'chachoo' as const, label: 'Chachoo', icon: Users },
           { id: 'settings' as const, label: 'Settings', icon: Settings },
         ].map((tab) => {
           const Icon = tab.icon;

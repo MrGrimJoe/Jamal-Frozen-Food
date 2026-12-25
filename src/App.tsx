@@ -1,4 +1,5 @@
 import type { BillEdit } from './shared/billMoney.ts';
+import ChachooPage, { useChachooLedger } from './components/ChachooPage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { AnalyticsPage } from './components/AnalyticsPage.tsx';
@@ -85,6 +86,7 @@ export default function App() {
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
 
   // Active Billing Cart persisted in IndexedDB
+  const chachoo = useChachooLedger(products, stockMovements, stockReceipts, bills);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [discountType, setDiscountType] = useState<DiscountType>('none');
   const [discountValue, setDiscountValue] = useState<number>(0);
@@ -114,7 +116,7 @@ export default function App() {
   const [flash, setFlash] = useState<string | null>(null);
 
   useEffect(() => {
-    const names: Record<string, string> = { items: 'Items', billing: 'Billing', analytics: 'Analytics', settings: 'Settings' };
+    const names: Record<string, string> = { items: 'Items', billing: 'Billing', analytics: 'Analytics', chachoo: 'Chachoo', settings: 'Settings' };
     document.title = `${names[section] ?? 'Jamal Frozen Food'} · Jamal Frozen Food`;
   }, [section]);
 
@@ -626,6 +628,8 @@ export default function App() {
             }}
           />
         )}
+
+        {section === 'chachoo' && <ChachooPage state={chachoo} />}
 
         {section === 'settings' && (
           <SettingsPage
