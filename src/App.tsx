@@ -1,5 +1,6 @@
 import type { BillEdit } from './shared/billMoney.ts';
-import ChachooPage, { useChachooLedger } from './components/ChachooPage';
+import ChachooPage from './components/ChachooPage';
+import { useChachooLedger } from './lib/useChachooLedger';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { AnalyticsPage } from './components/AnalyticsPage.tsx';
