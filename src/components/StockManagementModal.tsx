@@ -8,6 +8,14 @@ import { productLabel } from '../shared/productLabel.ts';
 import { ModalFrame } from './ModalFrame.tsx';
 import { ProductPicker } from './ProductPicker.tsx';
 
+/** Now, as the local clock reads, in the form a datetime-local box expects (toISOString would be UTC). */
+function localDateTimeValue(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+
 interface StockManagementModalProps {
   products: Product[];
   movements: StockMovement[];
@@ -238,7 +246,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
   const [recCostPkr, setRecCostPkr] = useState(
     defaultProd ? String(paisaToPkr(defaultProd.purchase_cost_paisa)) : ''
   );
-  const [recDate, setRecDate] = useState(() => new Date().toISOString().slice(0, 16));
+  const [recDate, setRecDate] = useState(localDateTimeValue);
   const [supplierName, setSupplierName] = useState('');
   const [recNotes, setRecNotes] = useState('');
 
@@ -480,7 +488,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                       type="text"
                       value={supplierName}
                       onChange={(e) => setSupplierName(e.target.value)}
-                      placeholder="e.g. K&N's Distributor"
+                      placeholder="e.g. K&N's Distributor, or Chachoo to add it to the Chachoo tab"
                       className={inputCls}
                     />
                   </div>

@@ -180,6 +180,7 @@ export interface DeriveInput {
     client_tx_id: string;
     supplier_name?: string | null;
     received_at: string;
+    created_at?: string;
     voided_at?: string | null;
     items: { product_id: string; qty: number; unit_cost_paisa: number; line_cost_paisa: number; product_name?: string | null }[];
   }[];
@@ -236,7 +237,8 @@ export function deriveEntries(input: DeriveInput): Entry[] {
       out.push({
         id: `r:${r.client_tx_id}:${n}`,
         side: 'mine',
-        date: r.received_at,
+        // A delivery entered today but dated earlier still belongs with today's records.
+        date: r.created_at && r.received_at < CHACHOO_SINCE && r.created_at >= CHACHOO_SINCE ? r.created_at : r.received_at,
         label: `${i.product_name ?? products.find((p) => p.id === i.product_id)?.name ?? 'Item'} × ${input.qty(i.qty)}`,
         paisa: i.line_cost_paisa,
         source: 'delivery',

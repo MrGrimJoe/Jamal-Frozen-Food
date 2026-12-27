@@ -1173,22 +1173,20 @@ export async function listBillsWithItems(db: D1Database, limit = 500): Promise<B
   const itemsByBill = new Map<string, BillItem[]>();
   const voidByBill = new Map<string, VoidRecord>();
 
-  // Chunk IN queries to stay safely below D1's 100 bound-parameter limit
-  for (let i = 0; i < bills.length; i += 80) {
-    const ids = bills.slice(i, i + 80).map((b) => b.id);
-    const placeholders = ids.map(() => '?').join(', ');
-    const [itemsRes, voidsRes] = await Promise.all([
-      db.prepare(`SELECT * FROM bill_items WHERE bill_id IN (${placeholders})`).bind(...ids).all<BillItem>(),
-      db.prepare(`SELECT * FROM void_records WHERE bill_id IN (${placeholders})`).bind(...ids).all<VoidRecord>(),
-    ]);
-    for (const item of itemsRes.results || []) {
-      const list = itemsByBill.get(item.bill_id) || [];
-      list.push(item);
-      itemsByBill.set(item.bill_id, list);
-    }
-    for (const vr of voidsRes.results || []) {
-      voidByBill.set(vr.bill_id, vr);
-    }
+  // One query per table, using the same newest-first slice of bills (a chunked IN list cost ~2 queries per 80 bills,
+  // which pushed a full pull close to Cloudflare's per-request query limit).
+  const recent = 'SELECT id FROM (SELECT id FROM bills ORDER BY created_at DESC LIMIT ?)';
+  const [itemsRes, voidsRes] = await Promise.all([
+    db.prepare(`SELECT * FROM bill_items WHERE bill_id IN (${recent})`).bind(limit).all<BillItem>(),
+    db.prepare(`SELECT * FROM void_records WHERE bill_id IN (${recent})`).bind(limit).all<VoidRecord>(),
+  ]);
+  for (const item of itemsRes.results || []) {
+    const list = itemsByBill.get(item.bill_id) || [];
+    list.push(item);
+    itemsByBill.set(item.bill_id, list);
+  }
+  for (const vr of voidsRes.results || []) {
+    voidByBill.set(vr.bill_id, vr);
   }
 
   return bills.map((b) => ({
@@ -1237,26 +1235,22 @@ export async function listStockReceipts(db: D1Database, limit = 200): Promise<St
   if (receipts.length === 0) return [];
 
   const itemsByReceipt = new Map<string, Array<StockReceiptItem & { product_name?: string; unit?: string }>>();
-  for (let i = 0; i < receipts.length; i += 80) {
-    const ids = receipts.slice(i, i + 80).map((r) => r.id);
-    const placeholders = ids.map(() => '?').join(', ');
-    const itemsRes = await db
-      .prepare(
-        `SELECT sri.*, p.name as product_name, p.brand as product_brand, p.size_label as product_size, p.unit as unit
-         FROM stock_receipt_items sri
-         JOIN products p ON p.id = sri.product_id
-         WHERE sri.stock_receipt_id IN (${placeholders})`
-      )
-      .bind(...ids)
-      .all<StockReceiptItem & { product_name?: string; product_brand?: string; product_size?: string; unit?: string }>();
-    for (const { product_brand, product_size, ...item } of itemsRes.results || []) {
-      const list = itemsByReceipt.get(item.stock_receipt_id) || [];
-      list.push({
-        ...item,
-        product_name: productLabel({ name: item.product_name ?? '', brand: product_brand, size_label: product_size }),
-      });
-      itemsByReceipt.set(item.stock_receipt_id, list);
-    }
+  const itemsRes = await db
+    .prepare(
+      `SELECT sri.*, p.name as product_name, p.brand as product_brand, p.size_label as product_size, p.unit as unit
+       FROM stock_receipt_items sri
+       JOIN products p ON p.id = sri.product_id
+       WHERE sri.stock_receipt_id IN (SELECT id FROM (SELECT id FROM stock_receipts ORDER BY received_at DESC LIMIT ?))`
+    )
+    .bind(limit)
+    .all<StockReceiptItem & { product_name?: string; product_brand?: string; product_size?: string; unit?: string }>();
+  for (const { product_brand, product_size, ...item } of itemsRes.results || []) {
+    const list = itemsByReceipt.get(item.stock_receipt_id) || [];
+    list.push({
+      ...item,
+      product_name: productLabel({ name: item.product_name ?? '', brand: product_brand, size_label: product_size }),
+    });
+    itemsByReceipt.set(item.stock_receipt_id, list);
   }
 
   return receipts.map((r) => ({

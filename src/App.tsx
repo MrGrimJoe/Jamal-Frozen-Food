@@ -113,6 +113,7 @@ export default function App() {
     productId?: string;
   }>({ open: false, tab: 'receive' });
   const [conflictsModalOpen, setConflictsModalOpen] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
@@ -235,6 +236,7 @@ export default function App() {
     try {
       const summary = await runSyncCycle(authToken, navigator.onLine);
       setSyncStatus(summary.status);
+      setSyncError(summary.status === 'error' ? summary.lastError : null);
       setPendingCount(summary.pendingCount);
       if (summary.lastSyncedAt) setLastSyncedAt(summary.lastSyncedAt);
       await refreshFromIndexedDb();
@@ -560,6 +562,17 @@ export default function App() {
       />
 
       <main className="flex-1 flex flex-col min-w-0">
+        {syncStatus === 'error' && (
+          <div role="alert" className="flex items-center gap-3 bg-red-50 text-red-800 border-b border-red-200 px-4 py-2 text-[13px]">
+            <span className="flex-1 min-w-0">
+              Sync problem{pendingCount > 0 ? ` (${pendingCount} change${pendingCount === 1 ? '' : 's'} waiting)` : ''}:{' '}
+              {syncError || 'could not reach the server'}
+            </span>
+            <button type="button" onClick={triggerSync} className="shrink-0 font-semibold underline">
+              Retry
+            </button>
+          </div>
+        )}
         {/* Keyed by section: switching screens remounts this wrapper and replays the short fade-in. */}
         <div key={section} className="page-enter flex-1 flex flex-col min-w-0">
         {section === 'items' && (
