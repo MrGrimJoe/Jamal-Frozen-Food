@@ -235,6 +235,7 @@ export default function App() {
     setSyncStatus('syncing');
     try {
       const summary = await runSyncCycle(authToken, navigator.onLine);
+      if (summary.renewedToken) setAuthToken(summary.renewedToken);
       setSyncStatus(summary.status);
       setSyncError(summary.status === 'error' ? summary.lastError : null);
       setPendingCount(summary.pendingCount);

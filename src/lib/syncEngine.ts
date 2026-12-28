@@ -21,6 +21,8 @@ export interface SyncResultSummary {
   lastSyncedAt: string | null;
   lastError: string | null;
   newConflicts: SyncConflict[];
+  /** Set when the session had expired and was quietly renewed; the app should use it from now on. */
+  renewedToken?: string;
 }
 
 export async function runSyncCycle(
@@ -43,15 +45,28 @@ export async function runSyncCycle(
     'Content-Type': 'application/json',
     Authorization: `Bearer ${authToken}`,
   };
+  let renewedToken: string | undefined;
+
+  // A phone that stays open all day outlives its session token. The cookie can still renew it, so a 401 is
+  // answered by renewing once and repeating the request instead of reporting a sync error.
+  const authedFetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
+    const resp = await fetch(url, { ...init, headers });
+    if (resp.status !== 401 || renewedToken) return resp;
+    const resumed = await fetch('/api/auth/resume', { method: 'POST' }).catch(() => null);
+    const session = resumed?.ok ? ((await resumed.json().catch(() => ({}))) as { token?: string }) : {};
+    if (!session.token) return resp;
+    renewedToken = session.token;
+    headers.Authorization = `Bearer ${renewedToken}`;
+    return fetch(url, { ...init, headers });
+  };
 
   const newConflicts: SyncConflict[] = [];
 
   try {
     for (let start = 0; start < local.syncQueue.length; start += PUSH_BATCH_SIZE) {
       const batch = local.syncQueue.slice(start, start + PUSH_BATCH_SIZE);
-      const pushResp = await fetch('/api/sync/push', {
+      const pushResp = await authedFetch('/api/sync/push', {
         method: 'POST',
-        headers,
         body: JSON.stringify({ operations: batch }),
       });
 
@@ -118,7 +133,7 @@ export async function runSyncCycle(
     }
 
     // Pull latest central D1/SQLite snapshot
-    const pullResp = await fetch('/api/sync/pull', { headers });
+    const pullResp = await authedFetch('/api/sync/pull');
     if (!pullResp.ok) {
       throw new Error(`Sync pull failed (${pullResp.status})`);
     }
@@ -132,6 +147,7 @@ export async function runSyncCycle(
       lastSyncedAt: new Date().toISOString(),
       lastError: after.syncQueue.length > 0 ? after.syncQueue[0].last_error : null,
       newConflicts,
+      renewedToken,
     };
   } catch (err) {
     const after = await getAllLocalData();
@@ -141,6 +157,7 @@ export async function runSyncCycle(
       lastSyncedAt: null,
       lastError: err instanceof Error ? err.message : 'Sync failed',
       newConflicts,
+      renewedToken,
     };
   }
 }
