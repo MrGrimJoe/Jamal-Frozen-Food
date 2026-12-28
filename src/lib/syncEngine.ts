@@ -8,6 +8,10 @@ import {
 } from './indexedDb.ts';
 
 const MAX_SYNC_ATTEMPTS = 3;
+// Small batches keep each request well under Cloudflare's per-request limits (every change costs several queries).
+const PUSH_BATCH_SIZE = 5;
+// Hiccups on the server's side say nothing about the change itself, so they are retried and never set aside.
+const TRANSIENT_ERROR = /too many|limit|timeout|timed out|overloaded|temporar|network|D1_|internal error|try again/i;
 
 export type SyncStatus = 'online_synced' | 'offline' | 'syncing' | 'pending' | 'error';
 
@@ -43,11 +47,12 @@ export async function runSyncCycle(
   const newConflicts: SyncConflict[] = [];
 
   try {
-    if (local.syncQueue.length > 0) {
+    for (let start = 0; start < local.syncQueue.length; start += PUSH_BATCH_SIZE) {
+      const batch = local.syncQueue.slice(start, start + PUSH_BATCH_SIZE);
       const pushResp = await fetch('/api/sync/push', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ operations: local.syncQueue }),
+        body: JSON.stringify({ operations: batch }),
       });
 
       if (!pushResp.ok) {
@@ -65,11 +70,12 @@ export async function runSyncCycle(
       };
 
       const ackedIds: string[] = [];
+      const batchConflicts: SyncConflict[] = [];
       for (const r of pushData.results) {
         if (r.status === 'applied' || r.status === 'duplicate_ignored' || r.status === 'conflict_flagged') {
           ackedIds.push(r.client_tx_id);
           if (r.status === 'conflict_flagged' && r.conflict_details) {
-            newConflicts.push({
+            batchConflicts.push({
               id: crypto.randomUUID(),
               client_tx_id: r.client_tx_id,
               product_id: '',
@@ -82,12 +88,13 @@ export async function runSyncCycle(
             });
           }
         } else {
+          const transient = TRANSIENT_ERROR.test(r.error || '');
           const attempts = await markQueueItemFailed(r.client_tx_id, r.error || 'Server rejected operation');
           // A change the server keeps rejecting will never succeed, and it would block every later sync
           // and server refresh. After a few tries, set it aside and tell the owner instead.
-          if (attempts >= MAX_SYNC_ATTEMPTS) {
+          if (!transient && attempts >= MAX_SYNC_ATTEMPTS) {
             ackedIds.push(r.client_tx_id);
-            newConflicts.push({
+            batchConflicts.push({
               id: crypto.randomUUID(),
               client_tx_id: r.client_tx_id,
               product_id: '',
@@ -104,8 +111,9 @@ export async function runSyncCycle(
 
       // Remove from pending queue ONLY after explicit server acknowledgement
       await removeSyncedQueueItems(ackedIds);
-      if (newConflicts.length > 0) {
-        await addConflicts(newConflicts);
+      if (batchConflicts.length > 0) {
+        await addConflicts(batchConflicts);
+        newConflicts.push(...batchConflicts);
       }
     }
 

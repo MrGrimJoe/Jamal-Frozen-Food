@@ -1393,6 +1393,7 @@ export async function processSyncBatch(
       });
     } catch (err) {
       const msg = friendlyError(err, 'Unknown sync error');
+      // Recording the failure must never take the rest of the batch down with it.
       await db
         .prepare(
           `INSERT INTO synchronization_records (
@@ -1404,7 +1405,8 @@ export async function processSyncBatch(
             processed_at = excluded.processed_at`
         )
         .bind(crypto.randomUUID(), op.client_tx_id, op.device_id, op.operation_type, payloadHash, msg, now)
-        .run();
+        .run()
+        .catch(() => undefined);
 
       results.push({ client_tx_id: op.client_tx_id, status: 'failed', error: msg });
     }
