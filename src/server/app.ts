@@ -386,13 +386,7 @@ export function createApiApp(db: Database.Database) {
         return;
       }
       const outcome = processSyncBatch(db, operations);
-      res.json({
-        ...outcome,
-        serverTime: new Date().toISOString(),
-        products: listProducts(db),
-        categories: listCategories(db),
-        settings: getSettings(db),
-      });
+      res.json({ ...outcome, serverTime: new Date().toISOString() });
     } catch (err) {
       res.status(400).json({ error: friendlyError(err, 'Sync push failed') });
     }

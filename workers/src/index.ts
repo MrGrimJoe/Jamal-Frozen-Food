@@ -549,18 +549,7 @@ export default {
               )
           );
           for (const op of newSales) runInBackground(ctx, notifySale(env.DB, op.client_tx_id));
-          const [products, categories, settings] = await Promise.all([
-            listProducts(env.DB),
-            listCategories(env.DB),
-            getSettings(env.DB),
-          ]);
-          return json({
-            ...outcome,
-            serverTime: new Date().toISOString(),
-            products,
-            categories,
-            settings,
-          });
+          return json({ ...outcome, serverTime: new Date().toISOString() });
         } catch (err) {
           return json({ error: err instanceof Error ? err.message : 'Sync push failed' }, 400);
         }

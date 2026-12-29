@@ -1,5 +1,6 @@
 import type { BillEdit } from './shared/billMoney.ts';
 import ChachooPage from './components/ChachooPage';
+import { useAutoSync } from './lib/useAutoSync';
 import { useChachooLedger } from './lib/useChachooLedger';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthScreen } from './components/AuthScreen.tsx';
@@ -99,7 +100,6 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(isOnline ? 'online_synced' : 'offline');
   const [pendingCount, setPendingCount] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const syncingRef = useRef(false);
 
   // Modals
   const [productModal, setProductModal] = useState<{ open: boolean; product: Product | null }>({
@@ -218,75 +218,39 @@ export default function App() {
 
     if (!navigator.onLine) {
       setSyncStatus('offline');
-    } else if (local.syncQueue.length > 0 && !syncingRef.current) {
+    } else if (local.syncQueue.length > 0) {
       setSyncStatus('pending');
     }
   }, []);
 
-  const triggerSync = useCallback(async () => {
-    if (syncingRef.current) return;
+  const runSync = useCallback(async () => {
     if (!navigator.onLine) {
       setSyncStatus('offline');
-      return;
+      return false;
     }
-    if (!authToken) return;
+    if (!authToken) return false;
 
-    syncingRef.current = true;
     setSyncStatus('syncing');
-    try {
-      const summary = await runSyncCycle(authToken, navigator.onLine);
-      if (summary.renewedToken) setAuthToken(summary.renewedToken);
-      setSyncStatus(summary.status);
-      setSyncError(summary.status === 'error' ? summary.lastError : null);
-      setPendingCount(summary.pendingCount);
-      if (summary.lastSyncedAt) setLastSyncedAt(summary.lastSyncedAt);
-      await refreshFromIndexedDb();
-      if (summary.newConflicts.length > 0) {
-        setConflictsModalOpen(true);
-      }
-    } finally {
-      syncingRef.current = false;
-    }
+    const summary = await runSyncCycle(authToken, navigator.onLine);
+    if (summary.renewedToken) setAuthToken(summary.renewedToken);
+    setSyncStatus(summary.status);
+    setSyncError(summary.status === 'error' ? summary.lastError : null);
+    setPendingCount(summary.pendingCount);
+    if (summary.lastSyncedAt) setLastSyncedAt(summary.lastSyncedAt);
+    await refreshFromIndexedDb();
+    if (summary.newConflicts.length > 0) setConflictsModalOpen(true);
+    return summary.status === 'online_synced' || summary.status === 'pending';
   }, [authToken, refreshFromIndexedDb]);
 
-  // Initial local load & foreground sync once authenticated
+  const triggerSync = useAutoSync(runSync, isAuthenticated && isOnline && Boolean(authToken), pendingCount);
+
   useEffect(() => {
-    if (!isAuthenticated) return;
-    refreshFromIndexedDb().then(() => {
-      if (navigator.onLine && authToken) {
-        triggerSync();
-      }
-    });
-  }, [isAuthenticated, authToken, refreshFromIndexedDb, triggerSync]);
+    if (isAuthenticated) void refreshFromIndexedDb();
+  }, [isAuthenticated, refreshFromIndexedDb]);
 
-  // Foreground connectivity and visibility sync fallback
   useEffect(() => {
-    if (!isAuthenticated) return;
-    if (!isOnline) {
-      setSyncStatus('offline');
-      return;
-    }
-    if (authToken) {
-      triggerSync();
-    }
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible' && navigator.onLine && authToken) {
-        triggerSync();
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    const interval = setInterval(() => {
-      if (navigator.onLine && authToken && pendingCount > 0) {
-        triggerSync();
-      }
-    }, 30000);
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      clearInterval(interval);
-    };
-  }, [isAuthenticated, isOnline, authToken, pendingCount, triggerSync]);
+    if (isAuthenticated && !isOnline) setSyncStatus('offline');
+  }, [isAuthenticated, isOnline]);
 
   const persistCart = useCallback(
     (

@@ -106,7 +106,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
   ];
 
   const rowBase =
-    'relative w-full h-10 rounded-xl flex items-center overflow-hidden text-[13.5px] font-medium cursor-pointer whitespace-nowrap transition-[background-color,color,box-shadow,transform] active:scale-[0.98]';
+    'relative w-full h-10 rounded-xl flex items-center overflow-hidden text-[13.5px] font-medium cursor-pointer whitespace-nowrap transition-[background-color,color,box-shadow,transform]';
 
   return (
     <>
@@ -125,20 +125,20 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               aria-label="Expand sidebar"
               aria-expanded={false}
               title="Expand sidebar"
-              className="w-10 h-10 flex items-center justify-center shrink-0 rounded-xl hover:bg-ink/[0.06] active:scale-[0.96] cursor-pointer transition-[background-color,transform]"
+              className="w-10 h-10 flex items-center justify-center shrink-0 rounded-xl hover:bg-ink/[0.06] cursor-pointer transition-[background-color,transform]"
             >
-              <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center shadow-xs">
+              <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center">
                 <img src="/icon.svg" alt="" className="w-4 h-4" />
               </span>
             </button>
           ) : (
             <span className="w-10 h-10 flex items-center justify-center shrink-0">
-              <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center shadow-xs">
+              <span className="w-7 h-7 rounded-lg bg-brand text-amber-300 flex items-center justify-center">
                 <img src="/icon.svg" alt="Jamal Frozen Food" className="w-4 h-4" />
               </span>
             </span>
           )}
-          <span className={`ml-0.5 flex-1 min-w-0 font-display font-bold text-[14px] text-ink truncate ${labelFade}`}>
+          <span className={`ml-0.5 flex-1 min-w-0 tabular-nums font-bold text-[14px] text-ink truncate ${labelFade}`}>
             Jamal Frozen Food
           </span>
           <button
@@ -167,12 +167,6 @@ export const AppNavigation: React.FC<SidebarProps> = ({
                 aria-current={active ? 'page' : undefined}
                 className={`${rowBase} ${active ? `${SELECTED_SURFACE} font-semibold` : IDLE_SURFACE}`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-brand origin-center transition-transform duration-200 ${
-                    active ? 'scale-y-100' : 'scale-y-0'
-                  }`}
-                />
                 <IconSlot badge={collapsed ? item.badge : undefined}>
                   <span className={`transition-colors ${active ? 'text-brand-ink' : ''}`}>{item.icon}</span>
                 </IconSlot>
@@ -258,7 +252,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
           <div className="w-6 h-6 rounded-md bg-brand flex items-center justify-center shrink-0">
             <img src="/icon.svg" alt="Jamal Frozen Food" className="w-3.5 h-3.5" />
           </div>
-          <span className="font-display font-bold text-[14px] text-ink truncate">
+          <span className="tabular-nums font-bold text-[14px] text-ink truncate">
             Jamal Frozen Food
           </span>
         </div>
@@ -268,7 +262,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               type="button"
               onClick={onOpenConflicts}
               aria-label="Stock conflicts"
-              className="min-w-[34px] min-h-[34px] px-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-1 text-xs font-medium active:scale-[0.97] transition-transform"
+              className="min-w-[34px] min-h-[34px] px-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-1 text-xs font-medium transition-transform"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>{conflictCount}</span>
@@ -278,7 +272,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
             type="button"
             onClick={onManualSync}
             aria-label={syncLabel}
-            className="min-h-[34px] px-2.5 rounded-lg bg-slate-100/90 flex items-center gap-1.5 text-[11px] font-medium text-ink-2 active:scale-[0.97] transition-transform"
+            className="min-h-[34px] px-2.5 rounded-lg bg-slate-100/90 flex items-center gap-1.5 text-[11px] font-medium text-ink-2 transition-transform"
           >
             <SyncIcon status={syncStatus} />
             <span className="max-w-[82px] truncate">{syncLabel}</span>
@@ -307,7 +301,7 @@ export const AppNavigation: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => onNavigate(tab.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium transition-colors active:scale-[0.96] ${
+              className={`relative flex flex-col items-center justify-center min-h-[44px] text-[11px] font-medium transition-colors ${
                 active ? 'text-brand-ink' : 'text-ink-3'
               }`}
             >

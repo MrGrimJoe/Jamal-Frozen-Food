@@ -23,7 +23,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({ bill, settings }) => {
       className={`print-only-container mx-auto bg-surface border border-ink/[0.08] shadow-[0_8px_24px_-8px_rgba(11,18,32,0.1)] rounded-2xl p-5 text-ink font-mono text-xs ${paperClass}`}
     >
       <div className="text-center border-b border-dashed border-slate-300 pb-3 mb-3">
-        <div className="text-base font-bold tracking-tight font-display">
+        <div className="text-base font-bold tabular-nums">
           {settings.business_name || 'Jamal Frozen Food'}
         </div>
         {settings.address && <div className="text-[11px] text-ink-3 mt-0.5">{settings.address}</div>}

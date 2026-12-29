@@ -11,6 +11,8 @@ const MAX_SYNC_ATTEMPTS = 3;
 // Small batches keep each request well under Cloudflare's per-request limits (every change costs several queries).
 const PUSH_BATCH_SIZE = 5;
 // Hiccups on the server's side say nothing about the change itself, so they are retried and never set aside.
+// A request that hangs would hold the sync lock forever, so every request is abandoned after this long.
+const REQUEST_TIMEOUT_MS = 30_000;
 const TRANSIENT_ERROR = /too many|limit|timeout|timed out|overloaded|temporar|network|D1_|internal error|try again/i;
 
 export type SyncStatus = 'online_synced' | 'offline' | 'syncing' | 'pending' | 'error';
@@ -23,6 +25,13 @@ export interface SyncResultSummary {
   newConflicts: SyncConflict[];
   /** Set when the session had expired and was quietly renewed; the app should use it from now on. */
   renewedToken?: string;
+}
+
+/** Changes queued while a sync was running are only waiting their turn; only a recorded failure is an error. */
+export function queueOutcome(queue: { last_error?: string | null }[]): { status: SyncStatus; lastError: string | null } {
+  const failed = queue.find((item) => item.last_error);
+  if (failed) return { status: 'error', lastError: failed.last_error ?? null };
+  return { status: queue.length > 0 ? 'pending' : 'online_synced', lastError: null };
 }
 
 export async function runSyncCycle(
@@ -50,14 +59,15 @@ export async function runSyncCycle(
   // A phone that stays open all day outlives its session token. The cookie can still renew it, so a 401 is
   // answered by renewing once and repeating the request instead of reporting a sync error.
   const authedFetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
-    const resp = await fetch(url, { ...init, headers });
+    const send = () => fetch(url, { ...init, headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const resp = await send();
     if (resp.status !== 401 || renewedToken) return resp;
     const resumed = await fetch('/api/auth/resume', { method: 'POST' }).catch(() => null);
     const session = resumed?.ok ? ((await resumed.json().catch(() => ({}))) as { token?: string }) : {};
     if (!session.token) return resp;
     renewedToken = session.token;
     headers.Authorization = `Bearer ${renewedToken}`;
-    return fetch(url, { ...init, headers });
+    return send();
   };
 
   const newConflicts: SyncConflict[] = [];
@@ -142,10 +152,9 @@ export async function runSyncCycle(
 
     const after = await getAllLocalData();
     return {
-      status: after.syncQueue.length > 0 ? 'error' : 'online_synced',
+      ...queueOutcome(after.syncQueue),
       pendingCount: after.syncQueue.length,
       lastSyncedAt: new Date().toISOString(),
-      lastError: after.syncQueue.length > 0 ? after.syncQueue[0].last_error : null,
       newConflicts,
       renewedToken,
     };
@@ -155,7 +164,10 @@ export async function runSyncCycle(
       status: navigator.onLine ? 'error' : 'offline',
       pendingCount: after.syncQueue.length,
       lastSyncedAt: null,
-      lastError: err instanceof Error ? err.message : 'Sync failed',
+      lastError:
+        err instanceof Error && err.name === 'TimeoutError'
+          ? 'The server took too long to answer'
+          : err instanceof Error ? err.message : 'Sync failed',
       newConflicts,
       renewedToken,
     };

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BillWithItems, Product, StockMovement, StockReceiptWithItems } from '../shared/types';
 import { customerDisplayName, hasChachooTag } from '../shared/credit';
 import {
@@ -37,6 +37,7 @@ export function useChachooLedger(
 ) {
   const [ledger, setLedger] = useState<Ledger>(load);
   const [pulled, setPulled] = useState(false);
+  const serverCopy = useRef('');
 
   // Keep a copy on the server (shared between phones, included in backups): pull and merge once, then push changes.
   useEffect(() => {
@@ -49,6 +50,7 @@ export function useChachooLedger(
         if (!res.ok) return;
         const { ledger: remote } = (await res.json()) as { ledger: unknown };
         if (cancelled) return;
+        serverCopy.current = remote ? JSON.stringify(normalizeLedger(remote)) : '';
         if (remote) setLedger((local) => mergeLedgers(local, normalizeLedger(remote)));
         setPulled(true);
       } catch {
@@ -62,12 +64,18 @@ export function useChachooLedger(
 
   useEffect(() => {
     if (!authToken || !isOnline || !pulled) return;
+    const body = JSON.stringify(ledger);
+    if (body === serverCopy.current) return;
     const timer = setTimeout(() => {
       void fetch('/api/chachoo', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
         body: JSON.stringify({ ledger }),
-      }).catch(() => undefined);
+      })
+        .then((res) => {
+          if (res.ok) serverCopy.current = body;
+        })
+        .catch(() => undefined);
     }, 1500);
     return () => clearTimeout(timer);
   }, [ledger, authToken, isOnline, pulled]);

@@ -353,10 +353,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* Page header */}
       <div className="sticky top-[48px] md:top-0 z-20 bg-surface border-b border-ink/[0.07] py-3.5">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <h1 className="font-display text-lg font-bold text-ink">Settings</h1>
-          <p className="text-xs text-ink-3">
-            Business profile, receipt printing, owner security, sync, and encrypted backups
-          </p>
+          <h1 className="tabular-nums text-lg font-bold text-ink">Settings</h1>
         </div>
       </div>
 
@@ -368,7 +365,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         {/* Grouped Section 1: Business & Application */}
         <PhoneFold label="Business & receipt preferences">
         <section className="space-y-2">
-          <h2 className="px-1 font-display text-[15px] font-semibold text-ink">
+          <h2 className="px-1 text-[15px] font-semibold text-ink">
             Business &amp; receipt preferences
           </h2>
           <form
@@ -498,7 +495,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
+                className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-50 transition-all cursor-pointer"
               >
                 {saving ? 'Saving…' : 'Save settings'}
               </button>
@@ -512,7 +509,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <section className="space-y-2">
           <div className="px-1 flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-brand-ink" />
-            <h2 className="font-display text-[15px] font-semibold text-ink">
+            <h2 className="tabular-nums text-[15px] font-semibold text-ink">
               Security &amp; active sessions
             </h2>
           </div>
@@ -546,7 +543,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <button
                 type="submit"
                 disabled={!isOnline}
-                className="min-h-[40px] px-4 rounded-xl bg-inverse text-on-inverse text-xs sm:text-sm font-semibold hover:bg-ink-2 disabled:opacity-50 active:scale-[0.985] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-inverse text-on-inverse text-xs sm:text-sm font-semibold hover:bg-ink-2 disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Update password</span>
@@ -600,7 +597,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="px-1 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Database className="w-3.5 h-3.5 text-brand-ink" />
-              <h2 className="font-display text-[15px] font-semibold text-ink">
+              <h2 className="tabular-nums text-[15px] font-semibold text-ink">
                 Sync &amp; encrypted backups
               </h2>
             </div>

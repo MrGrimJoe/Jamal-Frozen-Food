@@ -78,7 +78,7 @@ export const PushAlertsSection: React.FC<Props> = ({ authToken, isOnline }) => {
 
   return (
     <section className="space-y-2">
-      <h2 className="px-1 font-display text-[15px] font-semibold text-ink">Alerts on this phone</h2>
+      <h2 className="px-1 text-[15px] font-semibold text-ink">Alerts on this phone</h2>
       <div className="bg-surface border border-ink/[0.07] rounded-2xl p-5 space-y-3">
         {installNeeded ? (
           <p className="text-sm text-ink-2">

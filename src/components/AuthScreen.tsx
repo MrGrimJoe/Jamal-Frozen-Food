@@ -108,8 +108,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-5">
       <div className="w-full max-w-[360px]">
         <div className="flex flex-col items-center text-center mb-7">
-          <img src="/icon.svg" alt="" className="w-14 h-14 rounded-2xl shadow-xs mb-4" />
-          <h1 className="font-display text-2xl font-bold text-ink tracking-tight">
+          <img src="/icon.svg" alt="" className="w-14 h-14 rounded-2xl mb-4" />
+          <h1 className="tabular-nums text-2xl font-bold text-ink">
             Jamal Frozen Food
           </h1>
           <p className="mt-1 text-[13px] text-ink-3">
@@ -182,7 +182,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong active:scale-[0.985] disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{busy ? (isSetup ? 'Creating…' : 'Unlocking…') : isSetup ? 'Create password' : 'Unlock'}</span>
               {!busy && <ArrowRight className="w-4 h-4" />}

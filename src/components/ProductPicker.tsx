@@ -180,7 +180,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
       </div>
 
       {open && (
-        <div className="popover-surface mt-1.5 rounded-xl border border-ink/[0.1] bg-surface shadow-sm overflow-hidden">
+        <div className="popover-surface mt-1.5 rounded-xl border border-ink/[0.1] bg-surface overflow-hidden">
           {optionCount === 0 ? (
             <div className="px-3.5 py-3 text-xs text-ink-3">
               No items match &ldquo;{query.trim()}&rdquo;.

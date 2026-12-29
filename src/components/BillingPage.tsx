@@ -600,7 +600,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-base font-bold text-ink">
+              <h2 className="tabular-nums text-base font-bold text-ink">
                 {isUnpaid(completedBill) ? 'Saved as unpaid' : 'Bill completed'} — {completedBill.receipt_number}
               </h2>
               <p className="text-xs text-ink-3 mt-0.5">
@@ -616,7 +616,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             <button
               type="button"
               onClick={handlePrintReceipt}
-              className="min-h-[42px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong active:scale-[0.985] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+              className="min-h-[42px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong transition-all flex items-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Print receipt</span>
@@ -678,7 +678,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 : 'text-ink-3 hover:text-ink'
             }`}
           >
-            <ShoppingCart className="w-3.5 h-3.5" />
             <span>Active bill ({cartItems.length})</span>
           </button>
           <button
@@ -690,7 +689,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 : 'text-ink-3 hover:text-ink'
             }`}
           >
-            <History className="w-3.5 h-3.5" />
             <span>Bill history ({bills.length})</span>
           </button>
         </div>
@@ -769,9 +767,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
             {cartItems.length === 0 ? (
               <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-10 text-center">
-                <div className="w-11 h-11 rounded-2xl bg-canvas text-slate-400 flex items-center justify-center mx-auto mb-3">
-                  <ShoppingCart className="w-5 h-5" />
-                </div>
                 <p className="text-sm font-medium text-ink-2">No items in the active bill</p>
                 <p className="text-xs text-ink-3 mt-1">
                   Search above by SKU/barcode or tap items from your inventory catalog.
@@ -779,7 +774,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 <button
                   type="button"
                   onClick={onBackToItems}
-                  className="mt-4 min-h-[40px] px-4 rounded-xl border border-ink/[0.1] bg-surface text-xs font-semibold text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all cursor-pointer"
+                  className="mt-4 min-h-[40px] px-4 rounded-xl border border-ink/[0.1] bg-surface text-xs font-semibold text-ink-2 hover:bg-slate-50 transition-all cursor-pointer"
                 >
                   Browse items
                 </button>
@@ -898,7 +893,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                       aria-pressed={active}
                       className={`min-h-[52px] px-1 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                         active
-                          ? 'border-brand-ink bg-brand-tint text-brand-ink shadow-xs'
+                          ? 'border-brand-ink bg-brand-tint text-brand-ink'
                           : 'border-ink/[0.08] bg-surface text-ink-2 hover:bg-slate-50'
                       }`}
                     >
@@ -969,7 +964,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               type="button"
               disabled={busy || cartItems.length === 0 || (credit.on && !credit.name.trim())}
               onClick={handleCheckout}
-              className="w-full min-h-[48px] rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-45 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
+              className="w-full min-h-[48px] rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-45 transition-all cursor-pointer"
             >
               {busy
                 ? 'Completing bill…'
@@ -1208,7 +1203,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 className="w-full max-w-md bg-surface border border-ink/[0.08] rounded-2xl p-5 shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] space-y-4"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display text-base font-bold text-ink">
+                  <h3 className="tabular-nums text-base font-bold text-ink">
                     Void bill {voidTarget.receipt_number}
                   </h3>
                   <button

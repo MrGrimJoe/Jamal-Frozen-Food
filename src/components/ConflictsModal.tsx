@@ -26,7 +26,7 @@ export const ConflictsModal: React.FC<ConflictsModalProps> = ({
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
             <div>
-              <h2 className="font-display text-base font-bold text-ink">
+              <h2 className="tabular-nums text-base font-bold text-ink">
                 Multi-Device Stock Reconciliation
               </h2>
               <p className="text-xs text-ink-3">

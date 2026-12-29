@@ -196,7 +196,7 @@ const ExpandableMovementRow: React.FC<{
           <span className="truncate">{formatDateTime(m.created_at)}</span>
         </div>
         <div className="col-span-4 font-medium text-ink truncate">{productName}</div>
-        <div className="hidden sm:block sm:col-span-2 text-ink-2 first-letter:uppercase truncate">
+        <div className="hidden sm:block sm:col-span-2 text-ink-2 truncate">
           {m.movement_type.replace(/_/g, ' ')}
         </div>
         <div
@@ -356,7 +356,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
       <div className="w-full max-w-3xl bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-base font-bold text-ink">Stock management</h2>
+            <h2 className="tabular-nums text-base font-bold text-ink">Stock management</h2>
             <p className="text-xs text-ink-3 mt-0.5">
               Receive supplier deliveries, record damaged/expired items, and audit stock movements
             </p>
@@ -510,7 +510,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
+                      className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 transition-all cursor-pointer"
                     >
                       {busy ? 'Saving…' : 'Save stock receipt'}
                     </button>
@@ -611,7 +611,7 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[42px] px-5 rounded-xl bg-inverse text-on-inverse text-sm font-semibold hover:bg-ink-2 disabled:opacity-60 active:scale-[0.985] transition-all cursor-pointer"
+                  className="min-h-[42px] px-5 rounded-xl bg-inverse text-on-inverse text-sm font-semibold hover:bg-ink-2 disabled:opacity-60 transition-all cursor-pointer"
                 >
                   {busy ? 'Recording…' : 'Record stock adjustment'}
                 </button>

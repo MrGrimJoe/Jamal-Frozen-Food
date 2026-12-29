@@ -89,7 +89,7 @@ const ExpandableStatCard: React.FC<{
           }`}
         />
       </div>
-      <div className={`mt-2 font-display text-[28px] leading-none font-bold ${valueClassName}`}>{value}</div>
+      <div className={`mt-2 tabular-nums text-[28px] leading-none font-bold ${valueClassName}`}>{value}</div>
       {/* The subline row is always reserved so cards in one row stay the same height. */}
       <div className="mt-2 text-xs text-ink-3 min-h-4">{subline}</div>
       <ExpandableDrawer expanded={expanded}>
@@ -588,7 +588,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       <div className="md:sticky md:top-0 z-20 bg-surface border-b border-ink/[0.07] px-4 sm:px-[max(1.5rem,calc((100%_-_72rem)/2_+_1.5rem))] py-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-lg font-bold text-ink">Analytics</h1>
+            <h1 className="tabular-nums text-lg font-bold text-ink">Analytics</h1>
             <p className="text-xs text-ink-3">
               {serverAnalytics
                 ? 'Calculated from synchronized server transactions'
@@ -603,9 +603,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             onClick={handleExportAllHistory}
             disabled={exporting}
             aria-label="Export history (.xlsx)"
-            className="min-h-[44px] sm:min-h-[40px] min-w-[44px] px-3 sm:px-4 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong disabled:opacity-50 active:scale-[0.985] transition-all flex items-center justify-center gap-2 whitespace-nowrap shadow-xs cursor-pointer"
+            className="min-h-[44px] sm:min-h-[40px] min-w-[44px] px-3 sm:px-4 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong disabled:opacity-50 transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">{exporting ? 'Generating XLSX…' : 'Export history (.xlsx)'}</span>
             {exporting && <span className="sm:hidden">…</span>}
           </button>
@@ -679,7 +678,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               onClick={() => setTab(t.id)}
               className={`min-h-[34px] px-3.5 rounded-xl text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer ${
                 tab === t.id
-                  ? 'bg-inverse text-on-inverse shadow-xs'
+                  ? 'bg-inverse text-on-inverse'
                   : 'text-ink-3 hover:bg-rail hover:text-ink'
               }`}
             >
@@ -749,7 +748,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="font-display text-sm font-bold text-ink">Sales over time</h2>
+                  <h2 className="tabular-nums text-sm font-bold text-ink">Sales over time</h2>
                   <p className="text-xs text-ink-3 mt-0.5">Daily net bill totals (hover or tap bars to inspect)</p>
                 </div>
               </div>
@@ -811,7 +810,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <TrendingUp className="w-4 h-4 text-brand-ink" />
-                <h2 className="font-display text-sm font-bold text-ink">
+                <h2 className="tabular-nums text-sm font-bold text-ink">
                   Gross profit over time
                 </h2>
               </div>
@@ -830,7 +829,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
             <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
               <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-ink">
+                <h2 className="tabular-nums text-sm font-bold text-ink">
                   Best-selling products
                 </h2>
                 <span className="text-[11px] text-ink-3">Select a row for details</span>
@@ -860,7 +859,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
             <div className="bg-surface border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] rounded-2xl overflow-hidden">
               <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-ink">Top categories</h2>
+                <h2 className="tabular-nums text-sm font-bold text-ink">Top categories</h2>
                 <span className="text-[11px] text-ink-3">Select a row for details</span>
               </div>
               {data.productPerformance.topCategories.length === 0 ? (

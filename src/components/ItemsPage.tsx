@@ -16,7 +16,6 @@ import {
   Plus,
   Receipt,
   Search,
-  Snowflake,
   Trash2,
   X,
 } from 'lucide-react';
@@ -66,13 +65,6 @@ const TILE_TONES = [
   'bg-slate-100 text-slate-700 border-slate-200/80',
 ];
 
-function getToneClass(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  return TILE_TONES[hash % TILE_TONES.length];
-}
 
 const NO_BRAND_LABEL = 'Unbranded';
 
@@ -98,21 +90,8 @@ function renderThumbnail(p: Product, size: 'sm' | 'lg') {
       />
     );
   }
-  const tone = getToneClass(p.category_id || p.name);
-  if (p.display_mode === 'icon') {
-    return (
-      <div className={`${dim} rounded-xl border ${tone} flex items-center justify-center shrink-0`}>
-        <Snowflake className={size === 'lg' ? 'w-5 h-5' : 'w-4 h-4'} />
-      </div>
-    );
-  }
-  return (
-    <div
-      className={`${dim} rounded-xl border ${tone} font-display font-bold flex items-center justify-center shrink-0`}
-    >
-      {p.icon_or_initials || p.name.slice(0, 2).toUpperCase()}
-    </div>
-  );
+  // No placeholder tiles: an item without a photo is identified by its name.
+  return null;
 }
 
 const ProductGridCard: React.FC<{
@@ -135,7 +114,7 @@ const ProductGridCard: React.FC<{
         p.is_active === 0
           ? 'border border-slate-200 opacity-60'
           : inCart > 0
-            ? 'border border-brand-ink ring-2 ring-brand-ink/15 shadow-xs'
+            ? 'border border-brand-ink ring-2 ring-brand-ink/15'
             : expanded
               ? 'border border-ink/[0.15] shadow-[0_8px_20px_-6px_rgba(11,18,32,0.12)]'
               : 'border border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] hover:border-ink/[0.15] hover:shadow-[0_4px_12px_-4px_rgba(11,18,32,0.08)]'
@@ -144,13 +123,13 @@ const ProductGridCard: React.FC<{
       <button
         type="button"
         onClick={onAddToBill}
-        className="text-left flex-1 flex flex-col active:scale-[0.985] transition-transform cursor-pointer"
+        className="text-left flex-1 flex flex-col transition-transform cursor-pointer"
       >
         <div className="flex items-start justify-between gap-2 mb-2.5 pr-14">
           <div className="relative">
             {renderThumbnail(p, 'lg')}
             {inCart > 0 && (
-              <span className="absolute -bottom-1.5 -right-2 text-[11px] font-semibold text-white bg-brand px-1.5 py-0.5 rounded-lg shadow-xs ring-2 ring-surface tabular-nums">
+              <span className="absolute -bottom-1.5 -right-2 text-[11px] font-semibold text-white bg-brand px-1.5 py-0.5 rounded-lg ring-2 ring-surface tabular-nums">
                 ×{formatQty(inCart)}
               </span>
             )}
@@ -158,7 +137,7 @@ const ProductGridCard: React.FC<{
         </div>
 
         {brand && <div className="text-xs font-medium text-brand-ink truncate">{brand}</div>}
-        <h3 className="font-display text-[15px] font-semibold text-ink line-clamp-2 leading-snug">{p.name}</h3>
+        <h3 className="tabular-nums text-[15px] font-semibold text-ink line-clamp-2 leading-snug">{p.name}</h3>
         <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[12px] text-ink-3">
           <SizePill product={p} />
           <span className="truncate">{categoryName || 'Uncategorized'}</span>
@@ -193,8 +172,8 @@ const ProductGridCard: React.FC<{
         </div>
       </button>
 
-      {/* Top-right Quick Actions: Expand Info + Edit */}
-      <div className="absolute top-3 right-3 flex items-center gap-1">
+      {/* Quick actions sit under the details so they never cover the name. */}
+      <div className="flex justify-end gap-1 pt-2">
         <button
           type="button"
           onClick={(e) => {
@@ -203,7 +182,7 @@ const ProductGridCard: React.FC<{
           }}
           aria-label={`More details for ${productLabel(p)}`}
           title={expanded ? 'Collapse details' : 'Expand details'}
-          className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] rounded-lg border text-slate-500 flex items-center justify-center transition-all cursor-pointer shadow-xs ${
+          className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] rounded-lg border text-slate-500 flex items-center justify-center transition-all cursor-pointer ${
             expanded
               ? 'bg-brand border-brand-ink text-white opacity-100'
               : 'bg-surface border-slate-200/90 hover:text-ink hover:bg-slate-50 opacity-100 sm:opacity-75 sm:group-hover:opacity-100'
@@ -223,7 +202,7 @@ const ProductGridCard: React.FC<{
           }}
           aria-label={`Edit ${productLabel(p)}`}
           title="Edit product"
-          className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] rounded-lg bg-surface border border-slate-200/90 text-slate-500 hover:text-ink hover:bg-slate-50 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer shadow-xs"
+          className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] rounded-lg bg-surface border border-slate-200/90 text-slate-500 hover:text-ink hover:bg-slate-50 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
         >
           <Edit3 className="w-3.5 h-3.5" />
         </button>
@@ -605,9 +584,8 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                 onClick={() => onOpenStockManagement('receive')}
                 aria-label="Stock"
                 title="Stock"
-                className="hidden sm:flex min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="hidden sm:flex min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <ArrowDownUp className="w-3.5 h-3.5 shrink-0 text-ink-3" />
                 <span className="hidden sm:inline">Stock</span>
               </button>
               <button
@@ -615,16 +593,15 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                 onClick={onOpenCategories}
                 aria-label="Categories"
                 title="Categories"
-                className="hidden sm:flex min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="hidden sm:flex min-h-[40px] px-3 rounded-xl border border-ink/[0.1] bg-surface text-xs sm:text-[13px] font-medium text-ink-2 hover:bg-slate-50 transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <FolderOpen className="w-3.5 h-3.5 shrink-0 text-ink-3" />
                 <span className="hidden sm:inline">Categories</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenAddProduct}
                 aria-label="Add item"
-                className="min-h-[44px] sm:min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong active:scale-[0.985] transition-all flex items-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span className="hidden sm:inline">Add item</span>
@@ -798,7 +775,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
               <div className="w-12 h-12 rounded-2xl bg-teal-50 text-brand-ink flex items-center justify-center mx-auto mb-4">
                 <PackagePlus className="w-6 h-6" />
               </div>
-              <h2 className="font-display text-base font-bold text-ink">
+              <h2 className="tabular-nums text-base font-bold text-ink">
                 No products in inventory yet
               </h2>
               <p className="mt-1.5 text-[13.5px] text-ink-3 leading-relaxed">
@@ -807,7 +784,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddProduct}
-                className="mt-5 min-h-[44px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong active:scale-[0.985] transition-all inline-flex items-center gap-2 cursor-pointer"
+                className="mt-5 min-h-[44px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong transition-all inline-flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add first product</span>
@@ -837,11 +814,11 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                 <section key={group.key} aria-label={group.title || 'Items'}>
                   {showGroupHeaders && (
                     <div className="flex items-center gap-3 mb-3">
-                      <h2 className="font-display text-[13.5px] font-bold text-ink">{group.title}</h2>
+                      <h2 className="tabular-nums text-[13.5px] font-bold text-ink">{group.title}</h2>
                       <span className="text-[11px] tabular-nums text-ink-3 bg-rail px-2 py-0.5 rounded-full">
                         {group.items.length}
                       </span>
-                      <div className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
+                      <div className="h-px flex-1 bg-slate-200" />
                     </div>
                   )}
                   {displayMode === 'grid' ? (
@@ -888,7 +865,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
         <div className="h-14 px-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Receipt className="w-4 h-4 text-brand-ink" />
-            <h2 className="font-display text-[14px] font-bold text-ink">Current bill</h2>
+            <h2 className="tabular-nums text-[14px] font-bold text-ink">Current bill</h2>
           </div>
           {cartItems.length > 0 && (
             <button
@@ -994,7 +971,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
             type="button"
             disabled={cartItems.length === 0}
             onClick={onGoToBilling}
-            className="w-full min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-40 active:scale-[0.985] transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-40 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <span>Checkout &amp; discounts</span>
             <ArrowRight className="w-4 h-4" />
@@ -1008,7 +985,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
           <button
             type="button"
             onClick={onGoToBilling}
-            className="w-full min-h-[48px] px-4 rounded-2xl bg-inverse text-on-inverse shadow-[0_10px_25px_-5px_rgba(11,18,32,0.35)] flex items-center justify-between gap-3 active:scale-[0.985] transition-transform cursor-pointer"
+            className="w-full min-h-[48px] px-4 rounded-2xl bg-inverse text-on-inverse shadow-[0_10px_25px_-5px_rgba(11,18,32,0.35)] flex items-center justify-between gap-3 transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Receipt className="w-4 h-4 text-amber-300 shrink-0" />

@@ -47,7 +47,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
           <ModalFrame onClose={() => setShowIOSGuide(false)} label="Install instructions" className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
             <div className="w-full max-w-sm rounded-2xl bg-surface border border-ink/[0.08] p-5 shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)]">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-display text-base font-bold text-ink">
+                <h3 className="tabular-nums text-base font-bold text-ink">
                   Install Jamal Frozen Food
                 </h3>
                 <button

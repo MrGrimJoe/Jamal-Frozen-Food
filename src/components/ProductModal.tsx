@@ -319,7 +319,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       <div className="w-full max-w-2xl bg-surface border border-ink/[0.08] rounded-2xl shadow-[0_24px_60px_-15px_rgba(11,18,32,0.28)] overflow-hidden flex flex-col max-h-[92vh]">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-ink">
+            <h2 className="tabular-nums text-base font-bold text-ink">
               {isEditing ? `Edit product — ${product?.name}` : 'Add new product'}
             </h2>
             <p className="text-xs text-ink-3 mt-0.5">
@@ -633,7 +633,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                 {displayMode === 'initials' && (
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/70 text-brand-ink font-display font-bold text-sm flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/70 text-brand-ink tabular-nums font-bold text-sm flex items-center justify-center shrink-0">
                       {iconOrInitials ||
                         name
                           .split(/\s+/)
@@ -880,7 +880,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 onClick={() => {
                   submitMode.current = 'close';
                 }}
-                className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 active:scale-[0.985] transition-all shadow-xs cursor-pointer"
+                className="min-h-[42px] px-5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 transition-all cursor-pointer"
               >
                 {busy ? 'Saving…' : isEditing ? 'Save changes' : 'Create product'}
               </button>
