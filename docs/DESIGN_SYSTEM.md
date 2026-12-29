@@ -16,7 +16,7 @@ The interface is a work tool used all day at a counter, so it favours legibility
 
 ## Flat style
 
-Corners are softly rounded (4 to 18px by size), there are no shadows or animations, and type weights are light. These are set once as theme variables in `src/index.css`; borders alone separate things.
+Corners scale with the size of the thing: tags and tracks are nearly square (2 to 4px), buttons and inputs 6px, cards 10px, dialogs 14px, there are no shadows or animations, and type weights are light. These are set once as theme variables in `src/index.css`; borders alone separate things.
 
 ## Sidebar
 
