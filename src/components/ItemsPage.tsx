@@ -72,7 +72,7 @@ function SizePill({ product }: { product: Product }) {
   const size = cleanLabel(product.size_label);
   if (!size) return null;
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-ink/[0.06] text-ink-2 text-[11px] font-semibold leading-none whitespace-nowrap">
+    <span className="inline-flex shrink-0 items-center px-2 py-0.5 rounded-full bg-ink/[0.06] text-ink-2 text-[11px] font-semibold leading-none whitespace-nowrap">
       {size}
     </span>
   );
@@ -110,7 +110,7 @@ const ProductGridCard: React.FC<{
 
   return (
     <div
-      className={`group relative bg-surface rounded-xl p-3.5 flex flex-col justify-between transition-all duration-150 ${
+      className={`group relative h-full bg-surface rounded-xl p-3.5 flex flex-col justify-between transition-all duration-150 ${
         p.is_active === 0
           ? 'border border-slate-200 opacity-60'
           : inCart > 0
@@ -136,9 +136,9 @@ const ProductGridCard: React.FC<{
           </div>
         </div>
 
-        {brand && <div className="text-xs font-medium text-brand-ink truncate">{brand}</div>}
-        <h3 className="tabular-nums text-[15px] font-semibold text-ink line-clamp-2 leading-snug">{p.name}</h3>
-        <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[12px] text-ink-3">
+        <div className="text-xs font-medium text-brand-ink truncate min-h-4">{brand}</div>
+        <h3 className="tabular-nums text-[15px] font-semibold text-ink line-clamp-2 leading-snug min-h-[2.75em]">{p.name}</h3>
+        <div className="mt-1 flex items-center gap-1.5 flex-nowrap min-w-0 text-[12px] text-ink-3 min-h-5">
           <SizePill product={p} />
           <span className="truncate">{categoryName || 'Uncategorized'}</span>
         </div>
@@ -156,7 +156,7 @@ const ProductGridCard: React.FC<{
           </span>
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] min-h-4">
           {(isOut || isLow || p.is_active === 0) ? (
             <span
               className={`font-medium flex items-center gap-1 ${
