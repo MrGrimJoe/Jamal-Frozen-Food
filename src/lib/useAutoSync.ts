@@ -50,13 +50,18 @@ export function useAutoSync(run: () => Promise<boolean>, enabled: boolean, pendi
       if (document.visibilityState === 'visible') syncIfNeeded();
     };
     const timer = setInterval(() => {
-      if (pendingRef.current > 0 && Date.now() >= state.current.retryAt) void syncNow();
+      const s = state.current;
+      if (Date.now() < s.retryAt || document.visibilityState !== 'visible') return;
+      // Changes waiting go out at once; otherwise the screen refreshes itself so other devices' sales appear.
+      if (pendingRef.current > 0 || Date.now() - s.lastSuccess > FRESH_MS) void syncNow();
     }, TICK_MS);
 
     syncIfNeeded();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onVisibility);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onVisibility);
       clearInterval(timer);
     };
   }, [enabled, syncNow]);

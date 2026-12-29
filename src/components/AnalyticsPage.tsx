@@ -75,7 +75,7 @@ const ExpandableStatCard: React.FC<{
           togglePin();
         }
       }}
-      className={`bg-surface border rounded-xl p-4 transition-all cursor-pointer select-none ${
+      className={`h-full bg-surface border rounded-xl p-4 transition-all cursor-pointer select-none ${
         expanded
           ? 'border-ink/[0.15] shadow-[0_6px_18px_-6px_rgba(11,18,32,0.1)]'
           : 'border-ink/[0.07] shadow-[0_1px_2px_rgba(11,18,32,0.03)] hover:border-ink/[0.14]'
@@ -691,7 +691,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       <div className="p-4 sm:p-6 space-y-5 max-w-6xl w-full mx-auto">
         {tab === 'sales' && (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
               <ExpandableStatCard
                 label="Total sales"
                 value={formatPkr(data.salesOverview.totalSalesPaisa)}
@@ -774,7 +774,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
               <ExpandableStatCard
                 label="Gross profit"
                 value={formatPkr(data.profitOverview.grossProfitPaisa)}
@@ -888,7 +888,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
         {tab === 'inventory' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
               <ExpandableStatCard
                 label={
                   <span className="flex items-center gap-1.5">
@@ -956,7 +956,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
               <StockAlertList
                 title="Out of stock"
                 tone="red"

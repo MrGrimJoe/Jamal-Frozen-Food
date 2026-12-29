@@ -822,7 +822,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                     </div>
                   )}
                   {displayMode === 'grid' ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 items-start">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 items-stretch">
                       {group.items.map((p) => (
                         <ProductGridCard
                           key={p.id}

@@ -67,7 +67,7 @@ export default function ChachooPage({ state }: { state: ChachooState }) {
         </button>
       </div>
 
-      <section className={"flex flex-wrap items-center justify-between gap-3 md:rounded-[8px] md:border md:border-ink/[0.12] md:p-3"} aria-label="Balance">
+      <section className={"flex flex-wrap items-center justify-between gap-3 md:rounded-xl md:border md:border-ink/[0.12] md:p-3"} aria-label="Balance">
         <p className="text-lg font-semibold text-ink tabular-nums">
           {view.net === 0 ? 'All square' : verdict(view.net)}
         </p>
@@ -78,14 +78,14 @@ export default function ChachooPage({ state }: { state: ChachooState }) {
 
       <AddEntryPanel products={products} onAdd={addEntry} />
 
-      <div className="md:hidden grid grid-cols-2 gap-1 rounded-[8px] bg-rail p-1">
+      <div className="md:hidden grid grid-cols-2 gap-1 rounded-xl bg-rail p-1">
         {(['his', 'mine'] as const).map((side) => (
           <button
             key={side}
             type="button"
             onClick={() => setShown(side)}
             aria-pressed={shown === side}
-            className={`min-h-[52px] rounded-[6px] px-2 cursor-pointer ${shown === side ? 'bg-surface text-brand-ink' : 'text-ink-3'}`}
+            className={`min-h-[52px] rounded-lg px-2 cursor-pointer ${shown === side ? 'bg-surface text-brand-ink' : 'text-ink-3'}`}
           >
             <span className="block text-xs">{side === 'his' ? 'Chachoo owes me' : 'I owe Chachoo'}</span>
             <span className="block text-sm font-bold tabular-nums">{formatPkr(total(side))}</span>
@@ -94,7 +94,7 @@ export default function ChachooPage({ state }: { state: ChachooState }) {
       </div>
 
       {/* From tablet width up the two sides sit next to each other, like two columns of a register. */}
-      <div className="md:grid md:grid-cols-2 md:divide-x md:divide-ink/[0.12] md:overflow-hidden md:rounded-[8px] md:border md:border-ink/[0.12]">
+      <div className="md:grid md:grid-cols-2 md:divide-x md:divide-ink/[0.12] md:overflow-hidden md:rounded-xl md:border md:border-ink/[0.12]">
         {(['his', 'mine'] as const).map((side) => (
           <section key={side} className={`min-w-0 ${shown === side ? '' : 'hidden md:block'}`}>
             <div className="hidden md:flex bg-brand/[0.04] px-3 py-2 min-h-[64px] flex-col lg:flex-row lg:items-center justify-between gap-1 border-b border-ink/[0.12]">

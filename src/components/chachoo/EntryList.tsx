@@ -63,12 +63,12 @@ const EntryRow: React.FC<{
           <span className={`block text-[14px] font-medium leading-snug ${dim ? 'text-ink-3' : 'text-ink'}`}>{entry.label}</span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
             {entry.source && (
-              <span className="rounded-[4px] bg-ink/[0.05] px-1.5 text-ink-2">
+              <span className="rounded-md bg-ink/[0.05] px-1.5 text-ink-2">
                 {SOURCE_LABEL[entry.source]}
               </span>
             )}
             <span>{formatDateTime(entry.date)}</span>
-            {mode === 'ignored' && <span className="rounded-[4px] bg-ink/[0.05] px-1.5 text-ink-2">Ignored</span>}
+            {mode === 'ignored' && <span className="rounded-md bg-ink/[0.05] px-1.5 text-ink-2">Ignored</span>}
           </span>
         </span>
         <span className="shrink-0 text-right md:text-left lg:text-right tabular-nums">
