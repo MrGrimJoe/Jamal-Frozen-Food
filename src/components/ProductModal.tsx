@@ -320,7 +320,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 className="tabular-nums text-base font-bold text-ink">
-              {isEditing ? `Edit product — ${product?.name}` : 'Add new product'}
+              {isEditing ? `Edit ${product?.name}` : 'Add new product'}
             </h2>
             <p className="text-xs text-ink-3 mt-0.5">
               {isEditing

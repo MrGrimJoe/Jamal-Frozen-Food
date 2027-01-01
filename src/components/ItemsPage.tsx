@@ -3,7 +3,6 @@ import {
   SlidersHorizontal,
   AlertTriangle,
   ArrowDownUp,
-  ArrowRight,
   ChevronDown,
   Edit3,
   FolderOpen,
@@ -102,7 +101,8 @@ const ProductGridCard: React.FC<{
   onEdit: () => void;
   onDelete: () => void;
   onStockHistory: () => void;
-}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory }) => {
+  showBrand: boolean;
+}> = ({ product: p, categoryName, inCart, onAddToBill, onEdit, onDelete, onStockHistory, showBrand }) => {
   const { expanded, toggle: togglePin } = useDisclosure();
   const isOut = p.current_qty <= 0;
   const isLow = !isOut && p.current_qty <= p.low_stock_threshold;
@@ -136,7 +136,9 @@ const ProductGridCard: React.FC<{
           </div>
         </div>
 
-        <div className="text-xs font-medium text-brand-ink truncate min-h-4">{brand}</div>
+        {showBrand && (
+          <div className="text-xs font-medium text-brand-ink truncate min-h-4">{brand}</div>
+        )}
         <h3 className="tabular-nums text-[15px] font-semibold text-ink line-clamp-2 leading-snug min-h-[2.75em]">{p.name}</h3>
         <div className="mt-1 flex items-center gap-1.5 flex-nowrap min-w-0 text-[12px] text-ink-3 min-h-5">
           <SizePill product={p} />
@@ -833,6 +835,7 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
                           onEdit={() => onOpenEditProduct(p)}
                           onDelete={() => onRequestDelete(p)}
                           onStockHistory={() => onOpenStockManagement('history', p.id)}
+                        showBrand={!showGroupHeaders}
                         />
                       ))}
                     </div>
@@ -974,7 +977,6 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
             className="w-full min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-40 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <span>Checkout &amp; discounts</span>
-            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </aside>
@@ -995,7 +997,6 @@ export const ItemsPage: React.FC<ItemsPageProps> = ({
             </div>
             <span className="tabular-nums text-sm font-bold text-amber-300 shrink-0 flex items-center gap-1">
               {formatPkr(cartSummary.totalPaisa)}
-              <ArrowRight className="w-4 h-4" />
             </span>
           </button>
         </div>

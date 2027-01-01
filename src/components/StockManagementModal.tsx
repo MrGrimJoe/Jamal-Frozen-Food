@@ -357,9 +357,6 @@ export const StockManagementModal: React.FC<StockManagementModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <div>
             <h2 className="tabular-nums text-base font-bold text-ink">Stock management</h2>
-            <p className="text-xs text-ink-3 mt-0.5">
-              Receive supplier deliveries, record damaged/expired items, and audit stock movements
-            </p>
           </div>
           <button
             type="button"

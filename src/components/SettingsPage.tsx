@@ -8,7 +8,6 @@ import {
   HardDriveUpload,
   Lock,
   RefreshCw,
-  Shield,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -484,8 +483,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   className="mt-0.5 w-5 h-5 rounded border-slate-300 text-brand-ink focus:ring-brand-ink"
                 />
                 <span className="text-xs text-ink-3 leading-relaxed">
-                  <strong className="text-ink">Allow selling when stock is insufficient</strong>{' '}
-                  (Override). Disabled by default to prevent invalid negative inventory.
+                  <strong className="text-ink">Allow selling when stock is insufficient</strong>
                 </span>
               </label>
             </div>
@@ -508,7 +506,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <PhoneFold label="Security & active sessions">
         <section className="space-y-2">
           <div className="px-1 flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-brand-ink" />
             <h2 className="tabular-nums text-[15px] font-semibold text-ink">
               Security &amp; active sessions
             </h2>
@@ -596,7 +593,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <section className="space-y-2">
           <div className="px-1 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5 text-brand-ink" />
               <h2 className="tabular-nums text-[15px] font-semibold text-ink">
                 Sync &amp; encrypted backups
               </h2>

@@ -1,7 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  ArrowRight,
   ChevronDown,
   Download,
   FileSpreadsheet,
@@ -126,7 +125,7 @@ const StockAlertList: React.FC<{
             onClick={onViewItems}
             className="text-xs font-semibold text-brand-ink hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
-            View in Items <ArrowRight className="w-3.5 h-3.5" />
+            View in Items
           </button>
         )}
       </div>
@@ -589,13 +588,9 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="tabular-nums text-lg font-bold text-ink">Analytics</h1>
-            <p className="text-xs text-ink-3">
-              {serverAnalytics
-                ? 'Calculated from synchronized server transactions'
-                : pendingSyncCount > 0
-                  ? `Calculated from local records (${pendingSyncCount} pending sync)`
-                  : 'Calculated from local transactions'}
-            </p>
+            {!serverAnalytics && pendingSyncCount > 0 && (
+              <p className="text-xs text-ink-3">{pendingSyncCount} changes waiting to sync</p>
+            )}
           </div>
 
           <button
@@ -605,8 +600,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             aria-label="Export history (.xlsx)"
             className="min-h-[44px] sm:min-h-[40px] min-w-[44px] px-3 sm:px-4 rounded-xl bg-brand text-white text-xs sm:text-[13px] font-semibold hover:bg-brand-strong disabled:opacity-50 transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
+            <Download className="w-4 h-4 shrink-0 sm:hidden" aria-hidden="true" />
             <span className="hidden sm:inline">{exporting ? 'Generating XLSX…' : 'Export history (.xlsx)'}</span>
-            {exporting && <span className="sm:hidden">…</span>}
           </button>
         </div>
 
@@ -749,7 +744,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="tabular-nums text-sm font-bold text-ink">Sales over time</h2>
-                  <p className="text-xs text-ink-3 mt-0.5">Daily net bill totals (hover or tap bars to inspect)</p>
                 </div>
               </div>
               <MetricBarChart
@@ -769,7 +763,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <Info className="w-4 h-4 text-brand-ink shrink-0 mt-0.5" />
               <span className="leading-relaxed">
                 <strong>Gross profit notice:</strong> Calculated strictly from each bill item&apos;s
-                recorded purchase cost at the time of sale. Gross profit is not net profit—operating
+                recorded purchase cost at the time of sale. Gross profit is not net profit. Operating
                 expenses such as rent, freezer power, and salaries are not included.
               </span>
             </div>

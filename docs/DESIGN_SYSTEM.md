@@ -51,3 +51,11 @@ Neutral greys come from the `slate` scale, which is tuned slightly cool to match
 - Touch targets are at least 40 px on primary controls.
 - Page headers and filter bars are solid, not translucent.
 - On phones the Items filters sit in a single horizontally scrolling row so the item list gets the screen.
+
+## Copy and decoration
+
+- No subtitle that repeats its heading or describes what is already on screen.
+- No arrows after button or link labels, and no icons that only decorate a heading or field.
+- Confirmations say what will happen in plain words.
+- No em dashes in sentences. A lone "—" for an empty value is fine.
+- In the grid, a card leaves out the brand when the group heading already names it.

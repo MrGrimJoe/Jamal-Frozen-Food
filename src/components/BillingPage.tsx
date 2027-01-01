@@ -601,7 +601,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             </div>
             <div>
               <h2 className="tabular-nums text-base font-bold text-ink">
-                {isUnpaid(completedBill) ? 'Saved as unpaid' : 'Bill completed'} — {completedBill.receipt_number}
+                {isUnpaid(completedBill) ? 'Saved as unpaid' : 'Bill completed'}: {completedBill.receipt_number}
               </h2>
               <p className="text-xs text-ink-3 mt-0.5">
                 {isUnpaid(completedBill)
@@ -1216,7 +1216,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   </button>
                 </div>
                 <p className="text-xs text-ink-3 leading-relaxed">
-                  Voiding creates an immutable reversal transaction and restores all sold quantities back to inventory.
+                  Voiding cancels this bill and puts its items back in stock.
                 </p>
                 <div>
                   <label className="block text-[13px] font-medium text-ink-2 mb-1.5">

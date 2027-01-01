@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Lock, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { hasOfflineSnapshot, saveOfflinePasswordVerifier, verifyOfflinePassword } from '../lib/indexedDb.ts';
 
 interface AuthScreenProps {
@@ -112,9 +112,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           <h1 className="tabular-nums text-2xl font-bold text-ink">
             Jamal Frozen Food
           </h1>
-          <p className="mt-1 text-[13px] text-ink-3">
-            {isSetup ? 'Create the owner password to get started' : 'Point of sale and inventory'}
-          </p>
+          {isSetup && (
+            <p className="mt-1 text-[13px] text-ink-3">Create the owner password to get started</p>
+          )}
         </div>
 
         <div className="bg-surface rounded-2xl p-6 shadow-[0_1px_3px_rgba(11,18,32,0.05),0_12px_32px_-12px_rgba(11,18,32,0.08)] border border-ink/[0.07]">
@@ -134,7 +134,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 {isSetup ? 'New password' : 'Password'}
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="owner-password"
                   type="password"
@@ -143,7 +142,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   autoComplete={isSetup ? 'new-password' : 'current-password'}
                   autoFocus
                   placeholder={isSetup ? 'At least 8 characters' : 'Enter password'}
-                  className="w-full min-h-[44px] pl-10 pr-3.5 text-[15px] rounded-xl border border-slate-300/90 bg-slate-50/50 text-ink placeholder:text-slate-400 focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all"
+                  className="w-full min-h-[44px] px-3.5 text-[15px] rounded-xl border border-slate-300/90 bg-slate-50/50 text-ink placeholder:text-slate-400 focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all"
                   required
                 />
               </div>
@@ -155,7 +154,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   Confirm password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="owner-password-confirm"
                     type="password"
@@ -163,7 +161,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
                     placeholder="Re-enter password"
-                    className="w-full min-h-[44px] pl-10 pr-3.5 text-[15px] rounded-xl border border-slate-300/90 bg-slate-50/50 text-ink focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all"
+                    className="w-full min-h-[44px] px-3.5 text-[15px] rounded-xl border border-slate-300/90 bg-slate-50/50 text-ink focus:bg-surface focus:outline-none focus:ring-3 focus:ring-brand-ink/15 focus:border-brand-ink transition-all"
                     required
                   />
                 </div>
@@ -185,7 +183,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               className="w-full min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-strong disabled:opacity-60 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{busy ? (isSetup ? 'Creating…' : 'Unlocking…') : isSetup ? 'Create password' : 'Unlock'}</span>
-              {!busy && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
         </div>
